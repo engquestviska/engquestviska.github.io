@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "4.3.1",
+  "versionCode": 18,
+  "versionName": "4.3.2",
   "apk": "EngQuestTeacher-k4m8q2zt.apk",
-  "notes": "Attendance keeps your chosen date."
+  "notes": "Chapter scores use the new weights: tasks 20%, Formative 30%, Summative 50%."
 }
