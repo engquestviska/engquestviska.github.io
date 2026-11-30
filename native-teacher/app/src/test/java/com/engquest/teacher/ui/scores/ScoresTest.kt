@@ -276,6 +276,16 @@ class ScoresTest {
             compose.onAllNodesWithTag("scStatus").fetchSemanticsNodes().isNotEmpty() &&
                 runCatching { compose.onNodeWithTag("scStatus").assertTextContains("Could not save", substring = true) }.isSuccess
         }
-        compose.onNodeWithTag("avg-1", useUnmergedTree = true).assertTextEquals("16") // 80 in one box; the 4 empty boxes count as 0
+        compose.onNodeWithTag("avg-1", useUnmergedTree = true).assertTextEquals("5.3") // Task 1 80, the 4 empty boxes 0: 80 / 3 x 20%
+    }
+
+    @Test
+    fun `chapter score weighs tasks 20, Formative 30, Summative 50`() {
+        val cols = listOf("Task 1", "Task 2", "Task 3", "Formative", "Summative")
+        // Real XE1 #28, Chapter 1: tasks 100, Formative 89.75, Summative 0 (not taken).
+        val melvina = mapOf("Task 1" to "100", "Task 2" to "100", "Task 3" to "100", "Formative" to "89.75", "Summative" to "0")
+        assertEquals("46.9", chapterAverage(melvina, cols))
+        assertEquals("100", chapterAverage(cols.associateWith { "100" }, cols))
+        assertEquals("", chapterAverage(cols.associateWith { "" }, cols))
     }
 }

@@ -64,12 +64,19 @@ internal fun plainNumber(v: String?): String {
     return if (n == floor(n)) n.toLong().toString() else n.toString()
 }
 
-/** Plain average of the entered scores, one decimal; blank when nothing is entered. */
+/**
+ * The chapter score, weighted like the server (owner, 2026-11-30): the tasks together 20%,
+ * Formative 30%, Summative 50%; one decimal; blank when nothing is entered.
+ */
 internal fun chapterAverage(scores: Map<String, String>, columns: List<String>): String {
-    val nums = columns.map { scores[it]?.trim()?.takeIf { s -> s.isNotEmpty() }?.toDoubleOrNull() }
-    if (nums.all { it == null } || columns.isEmpty()) return ""
+    val nums = columns.associateWith { scores[it]?.trim()?.takeIf { s -> s.isNotEmpty() }?.toDoubleOrNull() }
+    if (nums.values.all { it == null } || columns.isEmpty()) return ""
     // An empty box counts as 0, like the server (owner's rule: skipped work must not raise the average).
-    return plainNumber((floor(nums.sumOf { it ?: 0.0 } / columns.size * 10 + 0.5) / 10).toString())
+    val box = { c: String -> nums[c] ?: 0.0 }
+    val tasks = columns.filter { it.startsWith("Task") }
+    val taskAvg = if (tasks.isEmpty()) 0.0 else tasks.sumOf(box) / tasks.size
+    val score = taskAvg * 0.2 + box("Formative") * 0.3 + box("Summative") * 0.5
+    return plainNumber((floor(score * 10 + 0.5) / 10).toString())
 }
 
 /** [raw] as if the server had saved [value] in [column] for student [no] (the Final tab also refreshes the totals). */
