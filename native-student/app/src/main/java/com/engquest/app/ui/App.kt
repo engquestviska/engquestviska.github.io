@@ -154,6 +154,9 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
     var chronicle by remember { mutableStateOf(com.engquest.app.data.ChronicleStatus(active = com.engquest.app.BuildConfig.CHRONICLE_DEMO)) }
     LaunchedEffect(profile.classId) { if (!chronicle.active) chronicle = graph.repo.chronicleStatus(profile.classId) }
     val closed = if (chronicle.active) setOf("send", "vocab") else emptySet()
+    // My ASAS: grade 10 exam result page, shown once the teacher opens it (server setting asas_open).
+    var asasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(profile.classId, profile.studentNo) { asasOpen = graph.repo.asasOpen(profile.classId, profile.studentNo) }
     LaunchedEffect(closed) {
         if (tab in closed) tab = "home"
         if (page in closed) page = null
@@ -177,12 +180,16 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
             val current = (page ?: tab).let { if (it in closed) "home" else it }
             Box(Modifier.fillMaxSize().testTag("screen-$current")) {
                 when (current) {
-                    "home" -> HomeScreen(graph, profile, onOpen = ::open, chronicle = chronicle)
+                    "home" -> HomeScreen(graph, profile, onOpen = ::open, chronicle = chronicle, asasOpen = asasOpen)
                     "send" -> SendScreen(graph, profile)
                     "scores" -> ScoresScreen(graph, profile)
                     "learn" -> LearnScreen(onOpen = ::open, showVocab = !chronicle.active)
                     "more" -> MoreScreen(profile, onOpen = ::open, onLogOut = ::logOut)
                     "vocab" -> VocabScreen(graph, profile, onBack = { page = null })
+                    "asas" -> Column(Modifier.fillMaxSize()) {
+                        QuestHeader(title = "My ASAS", onBack = { page = null })
+                        com.engquest.app.ui.chronicle.ChronicleScreen(profile, url = com.engquest.app.ui.chronicle.ASAS_URL, onLogOut = ::logOut)
+                    }
                     "chronicle" -> Column(Modifier.fillMaxSize()) {
                         QuestHeader(title = "Chronicle", onBack = { page = null })
                         com.engquest.app.ui.chronicle.ChronicleScreen(

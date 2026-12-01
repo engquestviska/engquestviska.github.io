@@ -32,6 +32,13 @@ class ChronicleTest {
         assertEquals(false, com.engquest.app.ui.chronicle.staysInChronicle("https://drive.google.com/file/d/x"))
     }
 
+    @Test fun asasPageStaysInTheApp() {
+        val asas = com.engquest.app.ui.chronicle.ASAS_URL
+        assertEquals(true, com.engquest.app.ui.chronicle.staysInPage("$asas?x=1", asas))
+        assertEquals(false, com.engquest.app.ui.chronicle.staysInPage("https://engquestviska.github.io/grade10/index.html", asas))
+        assertEquals(false, com.engquest.app.ui.chronicle.staysInPage("$asas.evil.com/", asas))
+    }
+
     @Test fun instagramStoryIntentHasActionTypeAndExtras() {
         val uri = Uri.parse("content://com.engquest.app.fileprovider/share/chronicle-sticker.png")
         val i = instagramStoryIntent(uri, "123456")

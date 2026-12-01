@@ -75,6 +75,13 @@ class Repo(
         ChronicleStatus()
     }
 
+    /** True once the teacher has opened My ASAS and [classId] is grade 10. Any error -> false (no card). */
+    suspend fun asasOpen(classId: String, studentNo: Int): Boolean = try {
+        api.read("getMyAsas", mapOf("className" to classId, "studentNo" to studentNo.toString()))["open"]?.jsonPrimitive?.booleanOrNull == true
+    } catch (e: ApiError) {
+        false
+    }
+
     /** Writes go straight to the server (no cache); they throw [ApiError] when they could not be saved. */
     suspend fun write(action: String, params: Map<String, String>): JsonObject = api.write(action, params)
 

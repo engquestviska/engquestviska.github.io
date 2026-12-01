@@ -36,11 +36,16 @@ import java.io.File
 /** The end-of-semester story lives on the website; the app shows that same page. */
 const val CHRONICLE_URL = "https://engquestviska.github.io/chronicle.html"
 
+/** My ASAS (grade 10 exam result) is also a website page shown in the same WebView. */
+const val ASAS_URL = "https://engquestviska.github.io/asas.html"
+
+/** Only [page] itself (with any ?query or #part) loads inside the app; the rest opens outside. */
+fun staysInPage(url: String, page: String): Boolean = url == page || url.startsWith("$page?") || url.startsWith("$page#")
+
 private const val INSTAGRAM = "com.instagram.android"
 
 /** Only the Chronicle page itself (with any ?query or #part) loads inside the app; the rest opens outside. */
-fun staysInChronicle(url: String): Boolean =
-    url == CHRONICLE_URL || url.startsWith("$CHRONICLE_URL?") || url.startsWith("$CHRONICLE_URL#")
+fun staysInChronicle(url: String): Boolean = staysInPage(url, CHRONICLE_URL)
 
 /** What the page reads through `EngQuestApp.profile()` to know whose semester to show. */
 fun profileJson(p: Profile): String = buildJsonObject {
@@ -115,7 +120,7 @@ fun ChronicleScreen(profile: Profile, url: String = CHRONICLE_URL, onLogOut: () 
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                         val target = request.url.toString()
-                        if (staysInChronicle(target)) return false
+                        if (staysInPage(target, url.substringBefore('?').substringBefore('#'))) return false
                         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, request.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         return true
                     }

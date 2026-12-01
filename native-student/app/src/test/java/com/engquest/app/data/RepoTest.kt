@@ -96,4 +96,19 @@ class RepoTest {
         server.enqueue(MockResponse().setResponseCode(500))
         assertFalse(repo.chronicleActive("XE2"))
     }
+
+    @Test fun asasOpenTrueWhenTheServerSaysSo() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"success":true,"open":true,"result":null,"pgNotes":null}"""))
+        assertTrue(repo.asasOpen("XE2", 7))
+        val url = server.takeRequest().requestUrl!!
+        assertEquals("getMyAsas", url.queryParameter("action"))
+        assertEquals("7", url.queryParameter("studentNo"))
+    }
+
+    @Test fun asasOpenFalseWhenClosedOrOnError() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"success":true,"open":false}"""))
+        assertFalse(repo.asasOpen("XE2", 7))
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertFalse(repo.asasOpen("XE2", 7))
+    }
 }
