@@ -33,3 +33,6 @@ build/
 
 # Brainstorm mockups (local only)
 .superpowers/
+
+# My ASAS: real student results for local review only, never commit
+samples/asas-real*.json
