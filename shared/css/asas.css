@@ -1,0 +1,51 @@
+/* My ASAS page — Clean + Friendly student look, grade 10 blue. */
+:root{--blue:#2450E0;--blue-50:#EEF2FD;--ink:#1A1D29;--muted:#5B6275;--line:#E3E7F0;--ok:#1C7A43;--ok-50:#E8F5EC;--no:#C0392B;--no-50:#FDECEA;--bg:#F5F7FB}
+*{box-sizing:border-box;margin:0}
+body{font:600 15px/1.5 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.ma{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 48px}
+.ma-loading{color:var(--muted);text-align:center;padding:48px 0}
+.ma-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:4px 2px 12px}
+.ma-who b{font-weight:900}.ma-who span{color:var(--muted);font-size:14px}
+.ma-notme{margin-left:auto;background:none;border:0;color:var(--blue);font:800 13px Nunito,sans-serif;cursor:pointer;padding:4px 0}
+.ma-top{background:var(--blue);color:#fff;border-radius:20px;padding:20px 20px 18px}
+.ma-k{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.ma-top h1{font-size:30px;font-weight:900;line-height:1.1;margin:2px 0 14px}
+.ma-scores{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.ma-scores div{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 12px}
+.ma-scores b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+.ma-scores .ma-total{background:#fff;color:var(--blue)}.ma-scores .ma-total b{font-size:34px}
+.ma-scores span{font-size:12px;font-weight:800;opacity:.85}
+.ma-sec{margin-top:22px}
+.ma-sec h2{font-size:20px;font-weight:900}
+.ma-hint{color:var(--muted);font-size:13px;margin:2px 0 10px}
+.ma-q{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 14px 6px;margin-bottom:12px}
+.ma-q h3{display:flex;justify-content:space-between;font-size:16px;font-weight:900;padding:10px 0 6px;border-bottom:1px solid var(--line)}
+.ma-q h3 span{color:var(--blue)}
+.ma-part{padding:10px 0;border-bottom:1px solid var(--line)}.ma-part:last-child{border-bottom:0}
+.ma-ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.ma-ph b{font-weight:900}
+.ma-sc{font-weight:900;font-size:13px;background:var(--no-50);color:var(--no);border-radius:999px;padding:1px 10px}
+.is-full .ma-sc{background:var(--ok-50);color:var(--ok)}
+.ma-it{display:flex;gap:8px;font-size:14px;padding:3px 0}
+.ma-it.ok{color:var(--ok)}.ma-it.no{color:var(--no)}
+.ma-mk{flex:none;width:16px;font-weight:900}
+.ma-lb{color:var(--ink)}.ma-lb b{font-weight:900;margin-left:2px}
+.ma-why{display:block;color:var(--muted);font-weight:700}
+.ma-note{font-size:13px;color:var(--muted);margin:4px 0 0 24px}
+.ma-apr{font-size:13px;font-weight:800;color:var(--blue);margin:4px 0 0 24px}
+.ma-model{font-size:13px;margin:6px 0 0 24px;background:var(--blue-50);border-radius:10px;padding:6px 10px;font-style:italic}
+.ma-model span{display:block;font-style:normal;font-weight:900;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}
+.ma-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media (min-width:560px){.ma-grid{grid-template-columns:repeat(10,1fr)}}
+.ma-pg{border-radius:10px;padding:5px 2px;text-align:center;border:1px solid var(--line);background:#fff}
+.ma-pg span{display:block;font-size:11px;color:var(--muted);font-weight:800}
+.ma-pg b{font-weight:900;font-size:14px}
+.ma-pg.ok{background:var(--ok-50);border-color:#CDE9D6;color:var(--ok)}
+.ma-pg.no{background:var(--no-50);border-color:#F3C4BF;color:var(--no)}
+.ma-pg[data-note]{cursor:pointer}
+.ma-pg:focus-visible,.ma-notme:focus-visible,.ma-btn:focus-visible,.ma-home:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ma-pgnote{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.ma-msg{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 20px;text-align:center}
+.ma-msg h1{font-size:24px;font-weight:900;margin-bottom:6px}.ma-msg p{color:var(--muted)}
+.ma-btn{margin-top:14px;font:800 14px Nunito,sans-serif;padding:10px 20px;border-radius:999px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+.ma-home{display:inline-block;margin-top:20px;color:var(--blue);font-weight:800;text-decoration:none}

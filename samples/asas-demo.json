@@ -1,0 +1,379 @@
+{
+ "success": true,
+ "open": true,
+ "result": {
+  "cls": "XE1",
+  "examNo": 99,
+  "name": "Demo Student",
+  "total": 63,
+  "pg": {
+   "score": 30,
+   "answers": "CEBECAABDCAEBDADA-BCDBEADBADDAECDBCDEDCA",
+   "key": "CEADBEABDCAEBDACAEBCDBEADBECDAECDBCDECBA"
+  },
+  "uraian": {
+   "score": 33,
+   "parts": [
+    {
+     "part": "41a",
+     "score": 2,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "par",
+       "label": "Paragraf yang benar (paragraph 1)",
+       "pts": 0,
+       "max": 2,
+       "why": "Kamu tidak menyebut paragraf yang mana."
+      },
+      {
+       "id": "info",
+       "label": "Informasi tentang Ronaldo",
+       "pts": 2,
+       "max": 2
+      }
+     ],
+     "model": "Paragraph 1. Isinya nama, negara asal (Portugal), serta tanggal dan tempat lahirnya."
+    },
+    {
+     "part": "41b",
+     "score": 3,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "adj",
+       "label": "Tiga kata sifat dari teks",
+       "pts": 3,
+       "max": 4,
+       "why": "Kamu baru menulis dua kata sifat. Perlu tiga."
+      }
+     ],
+     "model": "Pilih tiga dari: tall, strong, fast, hardworking, confident."
+    },
+    {
+     "part": "41c",
+     "score": 4,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "a1",
+       "label": "Prestasi 1 (Ballon d'Or lima kali)",
+       "pts": 2,
+       "max": 2
+      },
+      {
+       "id": "a2",
+       "label": "Prestasi 2 (Euro 2016)",
+       "pts": 2,
+       "max": 2
+      }
+     ],
+     "model": "He won the Ballon d'Or five times, and he helped Portugal win the European Championship in 2016."
+    },
+    {
+     "part": "42a",
+     "score": 2,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "who",
+       "label": "Siapa (Bung Tomo)",
+       "pts": 2,
+       "max": 2
+      },
+      {
+       "id": "how",
+       "label": "Caranya (lewat pidato radio)",
+       "pts": 0,
+       "max": 2,
+       "why": "Bung Tomo sudah benar, tapi caranya belum ditulis."
+      }
+     ],
+     "model": "Bung Tomo, through his radio speeches."
+    },
+    {
+     "part": "42b",
+     "score": 1,
+     "max": 4,
+     "blank": false,
+     "appreciation": true,
+     "note": "",
+     "items": [
+      {
+       "id": "p1",
+       "label": "Kata kerja 1: bentuk past",
+       "pts": 0,
+       "max": 1,
+       "why": "Kamu menulis tanggal, bukan kata kerja. Cari dua kata kerja past tense di teks dan tulis bentuk dasarnya."
+      },
+      {
+       "id": "b1",
+       "label": "Kata kerja 1: bentuk dasar",
+       "pts": 0,
+       "max": 1,
+       "why": "bentuk dasarnya belum ditulis"
+      },
+      {
+       "id": "p2",
+       "label": "Kata kerja 2: bentuk past",
+       "pts": 0,
+       "max": 1,
+       "why": "bentuk past belum tepat"
+      },
+      {
+       "id": "b2",
+       "label": "Kata kerja 2: bentuk dasar",
+       "pts": 0,
+       "max": 1,
+       "why": "bentuk dasarnya belum ditulis"
+      }
+     ],
+     "model": "arrived → arrive, refused → refuse."
+    },
+    {
+     "part": "42c",
+     "score": 0,
+     "max": 4,
+     "blank": true,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "weap",
+       "label": "Menyerahkan senjata",
+       "pts": 0,
+       "max": 3,
+       "why": "Bagian ini tidak kamu jawab."
+      },
+      {
+       "id": "time",
+       "label": "Batas waktu (jam enam pagi besoknya)",
+       "pts": 0,
+       "max": 1,
+       "why": "batas waktunya belum ditulis"
+      }
+     ],
+     "model": "they had to surrender their weapons by six o'clock the next morning."
+    },
+    {
+     "part": "43a",
+     "score": 2,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "order",
+       "label": "Urutan langkah",
+       "pts": 2,
+       "max": 4,
+       "why": "Ada dua pasang langkah yang tertukar."
+      }
+     ],
+     "model": "B, D, F, A, C, E."
+    },
+    {
+     "part": "43b",
+     "score": 2,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "goal",
+       "label": "Tujuan teks",
+       "pts": 2,
+       "max": 4,
+       "why": "Kamu menulis judulnya. Tulis tujuannya dengan \"to ...\"."
+      }
+     ],
+     "model": "to memorize new English words."
+    },
+    {
+     "part": "43c",
+     "score": 4,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "rel",
+       "label": "Tips tentang menghafal kata",
+       "pts": 2,
+       "max": 2
+      },
+      {
+       "id": "imp",
+       "label": "Kalimat perintah (diawali kata kerja)",
+       "pts": 1,
+       "max": 1
+      },
+      {
+       "id": "gram",
+       "label": "Grammar benar",
+       "pts": 1,
+       "max": 1
+      }
+     ],
+     "model": "\"Practise the new words with a friend.\" Awali dengan kata kerja."
+    },
+    {
+     "part": "44a",
+     "score": 3,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "cont",
+       "label": "Isi dari catatan (kapan, di mana, siapa)",
+       "pts": 2,
+       "max": 2
+      },
+      {
+       "id": "past",
+       "label": "Simple past",
+       "pts": 0,
+       "max": 1,
+       "why": "Gunakan past tense: \"went\", bukan \"go\"."
+      },
+      {
+       "id": "sent",
+       "label": "Kalimat lengkap",
+       "pts": 1,
+       "max": 1
+      }
+     ],
+     "model": "\"Last Saturday, Dina and her classmates went to Prambanan Temple.\""
+    },
+    {
+     "part": "44b",
+     "score": 3,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "cont",
+       "label": "Dua kejadian dari catatan",
+       "pts": 2,
+       "max": 2
+      },
+      {
+       "id": "past",
+       "label": "Simple past (arrived, took, listened)",
+       "pts": 0,
+       "max": 1,
+       "why": "Gunakan past tense untuk semua kata kerja: \"took\", \"listened\"."
+      },
+      {
+       "id": "conn",
+       "label": "Memakai \"First,\" dan \"Then,\"",
+       "pts": 1,
+       "max": 1
+      }
+     ],
+     "model": "\"First, they arrived at 8 a.m. and took many photos. Then, they listened to the guide's story.\""
+    },
+    {
+     "part": "44c",
+     "score": 1,
+     "max": 4,
+     "blank": false,
+     "appreciation": true,
+     "note": "",
+     "items": [
+      {
+       "id": "cont",
+       "label": "Perasaan dari catatan",
+       "pts": 0,
+       "max": 2,
+       "why": "Ini bukan bagian cerita yang diminta."
+      },
+      {
+       "id": "past",
+       "label": "Simple past (felt)",
+       "pts": 0,
+       "max": 1,
+       "why": "belum memakai simple past"
+      },
+      {
+       "id": "sent",
+       "label": "Kalimat lengkap",
+       "pts": 0,
+       "max": 1,
+       "why": "belum kalimat lengkap"
+      }
+     ],
+     "model": "\"In the end, Dina felt tired but happy.\""
+    },
+    {
+     "part": "45a",
+     "score": 4,
+     "max": 4,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "goal",
+       "label": "Tujuan teks",
+       "pts": 4,
+       "max": 4
+      }
+     ],
+     "model": "to finish your homework effectively."
+    },
+    {
+     "part": "45b",
+     "score": 2,
+     "max": 8,
+     "blank": false,
+     "appreciation": false,
+     "note": "",
+     "items": [
+      {
+       "id": "order",
+       "label": "Urutan langkah",
+       "pts": 0,
+       "max": 3,
+       "why": "Beberapa langkah tidak berurutan, dan ada yang tidak diawali kata kerja."
+      },
+      {
+       "id": "imp",
+       "label": "Kalimat perintah",
+       "pts": 0,
+       "max": 3,
+       "why": "belum kalimat perintah"
+      },
+      {
+       "id": "conn",
+       "label": "Kata penghubung",
+       "pts": 2,
+       "max": 2
+      }
+     ],
+     "model": "Mulai dengan duduk di meja atau menyimpan HP, buat daftar sebelum mengerjakan tugas terpenting, cek jawaban paling akhir, dan awali tiap langkah dengan First / Next / Then / After that / Finally."
+    }
+   ]
+  }
+ },
+ "pgNotes": null
+}
