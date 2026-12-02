@@ -62,11 +62,14 @@ class UpdateChecker(
                 UpdateInfo(
                     versionName = obj.getValue("versionName").jsonPrimitive.content,
                     notes = obj["notes"]?.jsonPrimitive?.content.orEmpty(),
-                    apkUrl = siteBase + obj.getValue("apk").jsonPrimitive.content,
+                    apkUrl = apkLink(obj.getValue("apk").jsonPrimitive.content),
                 )
             }
         }.getOrNull()
     }
+
+    // A full https link (a GitHub Release file) is used as it is; a bare file name is on the website.
+    private fun apkLink(apk: String) = if (apk.startsWith("https://")) apk else siteBase + apk
 
     companion object {
         const val VERSION_URL = "https://engquestviska.github.io/app-version.json"

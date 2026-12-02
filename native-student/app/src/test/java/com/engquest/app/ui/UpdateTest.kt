@@ -52,4 +52,11 @@ class UpdateTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("New version 2.1", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("updateBanner").assertExists()
     }
+
+    @Test
+    fun `a full https apk link is used as it is`() {
+        val release = "https://github.com/engquestviska/engquestviska.github.io/releases/download/v9/New.apk"
+        server.enqueue(MockResponse().setBody("""{"versionCode":99,"versionName":"9.0","apk":"$release"}"""))
+        assertEquals(release, runBlocking { checker(1).check() }?.apkUrl)
+    }
 }

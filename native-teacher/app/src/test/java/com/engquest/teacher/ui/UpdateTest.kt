@@ -112,4 +112,11 @@ class UpdateTest {
         show(checker())
         compose.onAllNodesWithText("Update").assertCountEquals(0)
     }
+
+    @Test
+    fun `a full https apk link is used as it is`() {
+        val release = "https://github.com/engquestviska/engquestviska.github.io/releases/download/v9/New.apk"
+        server.enqueue(MockResponse().setBody("""{"versionCode":99,"versionName":"9.0","apk":"$release"}"""))
+        assertEquals(release, runBlocking { checker().check() }?.apkUrl)
+    }
 }
