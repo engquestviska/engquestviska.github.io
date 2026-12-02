@@ -66,7 +66,16 @@
     return h + '</div>';
   }
 
+  // Grade 11 gets the teal colours (body.g11 in asas.css).
+  function tint(p) {
+    var g11 = !!p && (String(p.grade) === '11' || /^XIF/.test(String(p.classId || p.cls || '')));
+    document.body.classList.toggle('g11', g11);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = g11 ? '#0F766E' : '#2450E0';
+  }
+
   function render(p, r, notes) {
+    tint(p);
     var qs = r.uraian.parts.map(function (x) { return x.part.slice(0, 2); }).filter(function (q, i, a) { return a.indexOf(q) === i; });
     var urMax = r.uraian.parts.reduce(function (s, x) { return s + x.max; }, 0), pgN = r.pg.key.length;
     var h = who(p) + '<header class="ma-top"><p class="ma-k">ASAS Bahasa Inggris · Semester 1</p><h1>My ASAS</h1>' +
@@ -111,6 +120,7 @@
     var req = demo
       ? fetch('samples/asas-' + (demo === '1' ? 'demo' : demo.replace(/[^a-z0-9-]/g, '')) + '.json').then(function (r) { return r.json(); })
       : window.EQApi.get({ action: 'getMyAsas', className: p.classId, studentNo: p.studentNo });
+    tint(p);
     $ma.innerHTML = '<p class="ma-loading">Memuat hasil ASAS-mu…</p>';
     req.then(function (res) {
       if (!res || res.error) { message(p, 'My ASAS', (res && res.error) || 'Belum bisa memuat.', load); return; }
