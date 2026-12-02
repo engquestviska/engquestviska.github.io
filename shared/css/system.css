@@ -84,8 +84,7 @@ main {
 
 .nav a,
 .nav-actions a,
-.nav-actions button,
-.teacher-link {
+.nav-actions button {
   color: var(--ink);
   text-decoration: none;
   background: rgba(255, 255, 255, 0.76);
@@ -100,7 +99,6 @@ main {
 }
 
 .kicker,
-.intro-kicker,
 .section-kicker,
 .profile-label,
 .grade-label {
@@ -164,12 +162,6 @@ footer {
   grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
   gap: 34px;
   align-items: center;
-}
-
-.intro-kicker {
-  color: var(--accent);
-  letter-spacing: 0.14em;
-  margin-bottom: 16px;
 }
 
 .landing-page h1 {
@@ -304,23 +296,6 @@ footer {
   margin-bottom: 28px;
 }
 
-.hero-main {
-  min-height: 340px;
-  border-radius: 34px;
-  padding: 34px;
-  color: #fff;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.94), rgba(30, 58, 138, 0.94));
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-}
-
-.grade11-page .hero-main {
-  background: linear-gradient(135deg, rgba(15, 118, 110, 0.94), rgba(19, 78, 74, 0.94));
-}
-
 .kicker {
   color: #bfdbfe;
   letter-spacing: 0.14em;
@@ -363,8 +338,7 @@ footer {
   margin-bottom: 8px;
 }
 
-.profile-copy,
-.module-copy {
+.profile-copy {
   color: var(--muted);
   line-height: 1.6;
   font-size: 0.92rem;
@@ -415,12 +389,6 @@ footer {
   margin: 32px 0 16px;
 }
 
-.module-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .module {
   min-height: 180px;
   padding: 22px;
@@ -436,214 +404,9 @@ a.module:hover {
   border-color: #93c5fd;
   box-shadow: 0 22px 48px rgba(37, 99, 235, 0.12);
 }
-
-.module-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 16px;
-  background: var(--primary-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.4rem;
-  margin-bottom: 16px;
-}
-
-.module-title {
-  font-weight: 800;
-  font-size: 1.04rem;
-  margin-bottom: 8px;
-}
-
-.module-link {
-  margin-top: auto;
-  color: var(--primary-dark);
-  font-weight: 800;
-  font-size: 0.86rem;
-}
-
-.module.green .module-icon { background: #dcfce7; }
-.module.amber .module-icon { background: #fef3c7; }
-.module.pink .module-icon { background: #fce7f3; }
 .module.pending { opacity: 0.78; }
 
 /* Grade 11 placeholders */
-.placeholder-shell {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  padding: 22px;
-}
-
-.placeholder-shell.narrow {
-  width: min(980px, 100%);
-}
-
-.placeholder-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px;
-  align-items: end;
-  border-radius: 34px;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #fff;
-  padding: clamp(30px, 6vw, 58px);
-  box-shadow: var(--shadow);
-  margin-bottom: 24px;
-}
-
-.placeholder-hero.simple {
-  display: block;
-}
-
-.placeholder-hero h1,
-.placeholder-hero .hero-copy {
-  max-width: 760px;
-}
-
-.placeholder-status-tile,
-.placeholder-count-preview {
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.12);
-  padding: 18px;
-}
-
-.placeholder-status-tile {
-  min-width: 220px;
-}
-
-.placeholder-label,
-.placeholder-card-label,
-.placeholder-count-label {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.placeholder-label,
-.placeholder-count-label {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.placeholder-status-value {
-  margin-top: 8px;
-  font: 800 1.3rem 'IBM Plex Sans', sans-serif;
-}
-
-.placeholder-grid,
-.placeholder-rule-grid {
-  display: grid;
-  gap: 18px;
-}
-
-.placeholder-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.placeholder-rule-grid {
-  grid-template-columns: 0.75fr 1.25fr;
-}
-
-.placeholder-card,
-.placeholder-panel {
-  border: 1.5px solid var(--line);
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 22px 60px rgba(15, 118, 110, 0.08);
-}
-
-.placeholder-card {
-  border-radius: 24px;
-  padding: 22px;
-  min-height: 220px;
-  display: grid;
-  gap: 14px;
-  align-content: start;
-}
-
-.placeholder-panel {
-  border-radius: 28px;
-  padding: clamp(22px, 4vw, 32px);
-}
-
-.placeholder-card.wide {
-  grid-column: span 2;
-}
-
-.placeholder-card-label {
-  color: var(--primary);
-}
-
-.placeholder-title {
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(1.7rem, 3vw, 2.45rem);
-  line-height: 1;
-}
-
-.placeholder-copy {
-  color: var(--muted);
-  font-weight: 600;
-  line-height: 1.65;
-}
-
-.placeholder-metric,
-.placeholder-rule-item {
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--primary-dark);
-  font-weight: 800;
-}
-
-.placeholder-metric {
-  border-radius: 20px;
-  background: var(--primary-soft);
-  padding: 16px;
-}
-
-.placeholder-count-preview {
-  display: grid;
-  align-content: space-between;
-  min-height: 260px;
-  background: var(--primary-dark);
-  color: #fff;
-  padding: 24px;
-}
-
-.placeholder-count-value {
-  font: 800 clamp(4.4rem, 12vw, 7rem) 'IBM Plex Sans', sans-serif;
-  line-height: 0.9;
-  margin: 18px 0;
-}
-
-.placeholder-count-preview .placeholder-copy {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.placeholder-rule-card {
-  border-radius: 24px;
-  border: 1.5px solid var(--line);
-  background: #f0fdfa;
-  padding: 22px;
-}
-
-.placeholder-rule-list {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.placeholder-rule-item {
-  border-radius: 18px;
-  padding: 14px;
-}
-
-.placeholder-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 22px;
-}
 
 /* Grade 10 secondary pages */
 .grade10-subpage {
@@ -953,190 +716,6 @@ a.module:hover {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
-}
-
-.submission-guide {
-  background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 24px;
-  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.06);
-  padding: 26px;
-}
-
-.notice-card {
-  border: 1.5px solid var(--line);
-  border-radius: 16px;
-  padding: 14px 16px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.notice-card.danger {
-  background: #fee2e2;
-  border-color: #fca5a5;
-  color: #991b1b;
-}
-
-.step-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
-  margin-top: 18px;
-}
-
-.step-card {
-  background: #f8fafc;
-  border: 1.5px solid var(--line);
-  border-radius: 18px;
-  padding: 18px;
-}
-
-.step-number {
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-  border-radius: 999px;
-  background: var(--primary);
-  color: #fff;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.75rem;
-  font-weight: 800;
-}
-
-.step-title {
-  font-weight: 800;
-  margin-bottom: 6px;
-}
-
-.step-card p {
-  color: var(--muted);
-  font-size: 0.84rem;
-  line-height: 1.6;
-}
-
-.tool-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.tool-row a {
-  display: inline-flex;
-  align-items: center;
-  border: 1.5px solid #93c5fd;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-  padding: 7px 13px;
-  text-decoration: none;
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-.submission-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.submission-card .module-icon {
-  color: var(--primary-dark);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.9rem;
-  font-weight: 800;
-}
-
-.status-panel {
-  background: var(--card);
-  border: 1.5px solid var(--line);
-  border-radius: 24px;
-  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.06);
-  padding: 26px;
-}
-
-.status-picker {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.sync-btn {
-  grid-column: 1 / -1;
-  min-height: 48px;
-}
-
-.status-picker .field-hint {
-  grid-column: 1 / -1;
-  margin-top: -6px;
-}
-
-.status-result {
-  display: none;
-  margin-top: 16px;
-  border: 1.5px solid var(--line);
-  border-radius: 18px;
-  background: #f8fafc;
-  padding: 18px;
-}
-
-.status-result.show {
-  display: block;
-}
-
-.status-student-name {
-  font-family: 'Playfair Display', serif;
-  font-size: 1.2rem;
-  font-weight: 800;
-  margin-bottom: 12px;
-}
-
-.status-badge-big {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 10px 16px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8rem;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.status-submitted {
-  background: #dcfce7;
-  border: 1.5px solid #86efac;
-  color: #166534;
-}
-
-.status-missing {
-  background: #fee2e2;
-  border: 1.5px solid #fca5a5;
-  color: #991b1b;
-}
-
-.status-sub-note {
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.6;
-  margin-top: 10px;
-}
-
-.status-loading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.task-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
 }
 
 .task-chip {
@@ -1617,22 +1196,6 @@ a.module:hover {
   background: #fff;
 }
 
-.field-hint {
-  color: var(--muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  margin-top: 6px;
-}
-
-.field-hint code {
-  background: var(--primary-soft);
-  color: var(--primary-dark);
-  border-radius: 5px;
-  padding: 1px 5px;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
-}
-
 .spinner-sm {
   width: 18px;
   height: 18px;
@@ -1906,30 +1469,6 @@ a.module:hover {
   cursor: not-allowed;
 }
 
-.teacher-control-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.teacher-control-grid.compact {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.control-card {
-  min-height: 230px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 28px;
-  background: #fff;
-  color: var(--ink);
-  text-decoration: none;
-  padding: 22px;
-  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.06);
-}
-
 a.control-card.live {
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
@@ -1938,28 +1477,6 @@ a.control-card.live:hover {
   transform: translateY(-4px);
   border-color: #93c5fd;
   box-shadow: 0 22px 54px rgba(37, 99, 235, 0.14);
-}
-
-.control-card.pending {
-  background: linear-gradient(135deg, #fff, #f8fbff);
-}
-
-.control-card.locked {
-  min-height: 170px;
-  background: #f8fafc;
-  color: #64748b;
-}
-
-.control-card h3 {
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
-  line-height: 1;
-}
-
-.control-card p {
-  color: var(--muted);
-  line-height: 1.6;
-  font-size: 0.94rem;
 }
 
 .section-head.slim {
@@ -2327,20 +1844,8 @@ a.control-card.live:hover {
 
 @media (max-width: 900px) {
   .hero,
-  .module-grid,
-  .placeholder-grid,
-  .placeholder-hero,
-  .placeholder-rule-grid,
-  .teacher-control-grid,
-  .teacher-control-grid.compact,
-  .landing-page main  {
+.landing-page main {
     grid-template-columns: 1fr;
-  }
-
-  .hero-main {
-    min-height: 300px;
-    background-position: right 20px bottom 20px;
-    background-size: 140px auto;
   }
 
   .content-section-head,
@@ -2351,10 +1856,6 @@ a.control-card.live:hover {
 
   .action-grid {
     grid-template-columns: 1fr;
-  }
-
-  .placeholder-card.wide {
-    grid-column: auto;
   }
 }
 
@@ -2397,20 +1898,14 @@ a.control-card.live:hover {
     align-items: flex-start;
   }
 
-  .teacher-link {
-    padding: 8px 11px;
-    font-size: 0.78rem;
-  }
-
   .nav a,
   .nav-actions a,
   .nav-actions button {
     padding: 8px 11px;
   }
 
-  .hero-main,
   .profile-card,
-  .grade-card {
+.grade-card {
     border-radius: 24px;
     padding: 24px;
   }
