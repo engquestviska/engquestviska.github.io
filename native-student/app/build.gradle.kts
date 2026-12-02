@@ -43,8 +43,8 @@ android {
         applicationId = "com.engquest.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 18
-        versionName = if (chronicleDemo) "2.5-test" else "2.5"
+        versionCode = 19
+        versionName = if (chronicleDemo) "2.5.1-test" else "2.5.1"
         buildConfigField("String", "META_APP_ID", "\"$metaAppId\"")
         buildConfigField("boolean", "CHRONICLE_DEMO", chronicleDemo.toString())
     }
