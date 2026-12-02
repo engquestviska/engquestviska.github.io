@@ -100,7 +100,26 @@
   </style>
   <script src="../shared/js/classes-20260617.js?v=20260712"></script>
   <script src="../shared/js/student.js?v=20261115"></script>
-  <script src="../shared/js/api.js?v=20261202"></script>
+  <script src="../shared/js/api.js?v=20261202c"></script>
+  <script>
+    // Home's reads go out as ONE request; each part of the page is then answered from it.
+    (function() {
+      var p = window.EQStudent && EQStudent.read('11');
+      if (!p || !p.hasProfile || !window.EQApi || !EQApi.prefetch) return;
+      var c = p.classId, n = p.studentNo;
+      EQApi.prefetch([
+        { action: 'getAllActiveness', className: c },
+        { action: 'getFinalScores', className: c },
+        { action: 'getMySubmissions', className: c, studentNo: n },
+        { action: 'getTaskStatus', className: c, studentNo: n },
+        { action: 'getStudentStrikes', className: c, studentNo: n },
+        { action: 'getClassData', className: c },
+        { action: 'getChronicleStatus', className: c },
+        { action: 'getMyAsas', className: c, studentNo: n },
+        { action: 'getAnnouncement' }
+      ]);
+    })();
+  </script>
   <script src="../shared/js/chronicle-gate.js?v=20261119b"></script>
   <script src="../shared/js/asas-card.js?v=20261202b"></script>
   <script src="../shared/js/sidebar.js?v=20261110"></script>
@@ -423,7 +442,7 @@
     function loadHomeAnnouncement() {
       if (!window.EQApi) return;
       EQApi.get({ action: 'getAnnouncement' }).then(function(res) {
-        var a = res && res.announcement;
+        var a = res && (res.announcement || res); // the server sends the announcement itself
         if (!a || (!a.title && !a.body)) return;
         var aud = a.audience || 'both';
         if (aud !== 'both' && aud !== '11') return; // not for Grade 11

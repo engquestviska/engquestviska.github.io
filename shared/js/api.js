@@ -67,17 +67,53 @@
     return !!params.password && !params.rid && action !== 'checkLogin' && !/^get/i.test(action);
   }
 
-  // Retry transient transport failures (e.g. a 429 "too many requests" rate-limit)
-  // with exponential backoff. A real response — including an {error:...} payload —
-  // resolves and is NOT retried; only network/rate-limit failures back off.
+  function keyOf(params) {
+    return JSON.stringify(Object.keys(params).sort().map(function(k) { return [k, String(params[k])]; }));
+  }
+
+  // Reads fetched ahead of time in one bundle (see prefetch). A read that matches one waits for
+  // the bundle instead of making its own request; if the bundle fails it asks on its own.
+  var PREFETCH_MS = 15000;
+  var prefetched = {};
+  function fromBundle(key, params) {
+    var b = prefetched[key];
+    if (!b || (b.at && Date.now() - b.at > PREFETCH_MS)) return null;
+    return b.promise.then(function(answer) { return answer === undefined ? apiGet(params) : answer; });
+  }
+
+  // Sends several public reads as ONE request ('batch'). Call it as early as possible; the
+  // individual EQApi.get calls made afterwards are answered from it. Calls must use the same
+  // parameters the page will ask with.
+  function prefetch(calls) {
+    var bundle = new Promise(function(resolve) {
+      function send() {
+        apiGet({ action: 'batch', calls: JSON.stringify(calls) })
+          .then(function(res) { resolve(res && res.success && Array.isArray(res.results) ? res.results : null); },
+                function() { resolve(null); });
+      }
+      // The request is a <script> in <body>, so wait for the body to exist.
+      if (document.body) send(); else document.addEventListener('DOMContentLoaded', send);
+    });
+    calls.forEach(function(call, i) {
+      var entry = { at: 0, promise: null };
+      // undefined = "not in the bundle, ask on your own" (bundle failed, or this part errored).
+      entry.promise = bundle.then(function(results) {
+        entry.at = Date.now();
+        var r = results && results[i];
+        return r && !r.error ? r : undefined;
+      });
+      prefetched[keyOf(call)] = entry;
+    });
+  }
+
   // Identical reads asked for at the same moment (e.g. two parts of a page both wanting the
   // class's XP) share one request instead of each making their own.
   var inFlight = {};
   function sharedGet(params) {
     if (params.password || params.pin || !/^get/i.test(String(params.action || ''))) return apiGet(params);
-    var key = JSON.stringify(Object.keys(params).sort().map(function(k) { return [k, String(params[k])]; }));
+    var key = keyOf(params);
     if (!inFlight[key]) {
-      inFlight[key] = apiGet(params);
+      inFlight[key] = fromBundle(key, params) || apiGet(params);
       var forget = function() { delete inFlight[key]; };
       inFlight[key].then(forget, forget);
     }
@@ -85,6 +121,9 @@
     return inFlight[key].then(function(data) { return data == null ? data : JSON.parse(JSON.stringify(data)); });
   }
 
+  // Retry transient transport failures (e.g. a 429 "too many requests" rate-limit)
+  // with exponential backoff. A real response — including an {error:...} payload —
+  // resolves and is NOT retried; only network/rate-limit failures back off.
   function apiGet(params, _attempt) {
     _attempt = _attempt || 0;
     if (!_attempt && needsRequestId(params)) {
@@ -122,6 +161,7 @@
     grade11Classes: GRADE11_CLASSES,
     classLabels: CLASS_LABELS,
     get: sharedGet,
+    prefetch: prefetch,
     post: apiPost
   };
 })(window);
