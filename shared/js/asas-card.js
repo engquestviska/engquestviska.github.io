@@ -1,4 +1,4 @@
-/* My ASAS card on the grade 10 Home: shown once the teacher opens My ASAS (server setting asas_open)
+/* My ASAS card on the grade 10 and 11 Home: shown once the teacher opens My ASAS (server setting asas_open)
    and links to asas.html. Sits under the Chronicle banner when there is one.
    ?asasdemo=1 shows the card without asking the server (preview only). */
 (function (global) {

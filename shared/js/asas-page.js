@@ -1,5 +1,5 @@
-/* My ASAS: one grade 10 student's ASAS English result — Total, Uraian part by part (each point of
-   the answer key's guide with ✓/✗ and the reason on the ✗ line), then the 40 PG answers.
+/* My ASAS: one student's ASAS English result (grade 10 or 11) — Total, Uraian part by part (each point of
+   the answer key's guide with ✓/✗ and the reason on the ✗ line), then the PG answers (40 or 45).
    Data comes from the server (getMyAsas); ?demo=1 shows samples/asas-demo.json instead (?demo=<name> shows samples/asas-<name>.json). */
 (function () {
   var $ma = document.getElementById('ma');
@@ -67,10 +67,11 @@
   }
 
   function render(p, r, notes) {
-    var qs = ['41', '42', '43', '44', '45'];
+    var qs = r.uraian.parts.map(function (x) { return x.part.slice(0, 2); }).filter(function (q, i, a) { return a.indexOf(q) === i; });
+    var urMax = r.uraian.parts.reduce(function (s, x) { return s + x.max; }, 0), pgN = r.pg.key.length;
     var h = who(p) + '<header class="ma-top"><p class="ma-k">ASAS Bahasa Inggris · Semester 1</p><h1>My ASAS</h1>' +
       '<div class="ma-scores"><div class="ma-total"><b>' + r.total + '</b><span>Total /100</span></div>' +
-      '<div><b>' + r.pg.score + '</b><span>PG /40</span></div><div><b>' + r.uraian.score + '</b><span>Uraian /60</span></div></div></header>';
+      '<div><b>' + r.pg.score + '</b><span>PG /' + pgN + '</span></div><div><b>' + r.uraian.score + '</b><span>Uraian /' + urMax + '</span></div></div></header>';
 
     h += '<section class="ma-sec"><h2>Uraian</h2><p class="ma-hint">Setiap bagian dinilai per poin. ✗ menunjukkan poin yang hilang dan alasannya.</p>';
     qs.forEach(function (q) {
@@ -83,14 +84,14 @@
 
     var a = r.pg.answers, k = r.pg.key, wrong = 0;
     h += '<section class="ma-sec"><h2>Pilihan Ganda</h2><p class="ma-hint">Merah = salah: jawabanmu → jawaban yang benar.</p><div class="ma-grid">';
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < pgN; i++) {
       var ok = a.charAt(i) === k.charAt(i);
       if (!ok) wrong++;
       var mine = a.charAt(i) === '-' ? '–' : a.charAt(i);
       var note = notes && notes[i] ? ' data-note="' + esc(notes[i]) + '"' : '';
       h += '<div class="ma-pg ' + (ok ? 'ok' : 'no') + '"' + note + '><span>' + (i + 1) + '</span><b>' + (ok ? '✓' : esc(mine) + '→' + esc(k.charAt(i))) + '</b></div>';
     }
-    h += '</div><p class="ma-hint">' + (40 - wrong) + ' benar, ' + wrong + ' salah.</p>';
+    h += '</div><p class="ma-hint">' + (pgN - wrong) + ' benar, ' + wrong + ' salah.</p>';
     if (notes) h += '<div id="ma-pgnote" class="ma-pgnote" hidden></div>';
     h += '</section>' + homeLink(p);
     $ma.innerHTML = h;
