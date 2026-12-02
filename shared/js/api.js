@@ -70,6 +70,21 @@
   // Retry transient transport failures (e.g. a 429 "too many requests" rate-limit)
   // with exponential backoff. A real response — including an {error:...} payload —
   // resolves and is NOT retried; only network/rate-limit failures back off.
+  // Identical reads asked for at the same moment (e.g. two parts of a page both wanting the
+  // class's XP) share one request instead of each making their own.
+  var inFlight = {};
+  function sharedGet(params) {
+    if (params.password || params.pin || !/^get/i.test(String(params.action || ''))) return apiGet(params);
+    var key = JSON.stringify(Object.keys(params).sort().map(function(k) { return [k, String(params[k])]; }));
+    if (!inFlight[key]) {
+      inFlight[key] = apiGet(params);
+      var forget = function() { delete inFlight[key]; };
+      inFlight[key].then(forget, forget);
+    }
+    // Each caller gets its own copy, so one part of the page changing it can't affect another.
+    return inFlight[key].then(function(data) { return data == null ? data : JSON.parse(JSON.stringify(data)); });
+  }
+
   function apiGet(params, _attempt) {
     _attempt = _attempt || 0;
     if (!_attempt && needsRequestId(params)) {
@@ -106,7 +121,7 @@
     grade10Classes: GRADE10_CLASSES,
     grade11Classes: GRADE11_CLASSES,
     classLabels: CLASS_LABELS,
-    get: apiGet,
+    get: sharedGet,
     post: apiPost
   };
 })(window);
