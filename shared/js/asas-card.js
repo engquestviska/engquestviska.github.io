@@ -6,6 +6,8 @@
   var TTL = 10 * 60 * 1000;
   var base = document.currentScript && document.currentScript.src || location.href;
   var pageUrl = new URL('../../asas.html', base).href;
+  // Grade 11 Home is teal, grade 10 is blue.
+  var C = /\/grade11\//.test(location.pathname) ? '#0f766e' : '#2450E0';
 
   function card() {
     var main = document.querySelector('main') || document.body;
@@ -17,11 +19,11 @@
       '<small>Lihat nilai PG dan alasan setiap poin Uraian.</small></span><span class="eqa-go" aria-hidden="true">→</span>';
     var st = document.createElement('style');
     st.textContent =
-      '#eq-asas-card{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:18px;background:#fff;border:1.5px solid #2450E0;color:#1A1D29;text-decoration:none;font-family:"Nunito",system-ui,sans-serif}' +
+      '#eq-asas-card{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:18px;background:#fff;border:1.5px solid ' + C + ';color:#1A1D29;text-decoration:none;font-family:"Nunito",system-ui,sans-serif}' +
       '#eq-asas-card .eqa-i{font-size:26px}#eq-asas-card .eqa-t{flex:1;display:flex;flex-direction:column}' +
       '#eq-asas-card b{font-weight:900;font-size:16px}#eq-asas-card small{font-weight:700;font-size:13px;color:#5B6275}' +
-      '#eq-asas-card .eqa-go{font-weight:900;color:#2450E0;font-size:20px}' +
-      '#eq-asas-card:focus-visible{outline:3px solid #2450E0;outline-offset:3px}';
+      '#eq-asas-card .eqa-go{font-weight:900;color:' + C + ';font-size:20px}' +
+      '#eq-asas-card:focus-visible{outline:3px solid ' + C + ';outline-offset:3px}';
     document.head.appendChild(st);
     var banner = document.getElementById('eq-chronicle-banner');
     if (banner && banner.parentNode === main) main.insertBefore(a, banner.nextSibling);

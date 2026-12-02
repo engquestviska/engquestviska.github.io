@@ -26,16 +26,18 @@ import androidx.compose.ui.unit.sp
 import com.engquest.app.ui.theme.LocalEq
 
 private val Blue = Color(0xFF2450E0)
+private val Teal = Color(0xFF0F766E)
 
 /** Home card once the teacher opens My ASAS: same words as the website's card. Tap opens the result page. */
 @Composable
-fun AsasCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun AsasCard(onOpen: () -> Unit, modifier: Modifier = Modifier, teal: Boolean = false) {
     val eq = LocalEq.current
+    val c = if (teal) Teal else Blue   // grade 11 is teal, grade 10 blue
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier.fillMaxWidth().testTag("asas-card")
             .semantics { role = Role.Button }
-            .clip(shape).background(eq.card).border(1.5.dp, Blue, shape)
+            .clip(shape).background(eq.card).border(1.5.dp, c, shape)
             .clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -45,6 +47,6 @@ fun AsasCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
             Text("Hasil ASAS-mu sudah keluar", color = eq.ink, fontSize = 16.sp, fontWeight = FontWeight.Black)
             Text("Lihat nilai PG dan alasan setiap poin Uraian.", color = eq.muted, style = MaterialTheme.typography.bodySmall)
         }
-        Text("→", color = Blue, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        Text("→", color = c, fontSize = 20.sp, fontWeight = FontWeight.Black)
     }
 }
