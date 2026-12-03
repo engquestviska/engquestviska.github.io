@@ -2,9 +2,9 @@ name: Site checks
 
 on:
   push:
-    branches: [next-year]
+    branches: [main]
   pull_request:
-    branches: [next-year]
+    branches: [main]
 
 jobs:
   check-site:
