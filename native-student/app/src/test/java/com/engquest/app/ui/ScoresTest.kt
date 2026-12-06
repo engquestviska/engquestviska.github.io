@@ -58,7 +58,7 @@ class ScoresTest {
         compose.onNodeWithTag("tab-final").performClick()
         waitText("Not Safe")
         waitText("38.0")
-        waitText("ASAT")
+        waitText("ASAS")
     }
 
     @Test fun classRankListsEveryoneByFinalScore() {

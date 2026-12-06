@@ -84,7 +84,7 @@
     $rec.style.setProperty('--a', vm.accent);
     var units = r.units.filter(function (u) { return u.score !== '' && u.score != null; })
       .map(function (u) { return '<div><span class="k">' + esc(String(u.label || '').toUpperCase()) + '</span><span class="num" style="font-size:26px">' + esc(u.score) + '</span></div>'; });
-    if (r.asat !== '' && r.asat != null) units.push('<div><span class="k">ASAT</span><span class="num" style="font-size:26px">' + esc(r.asat) + '</span></div>');
+    if (r.asat !== '' && r.asat != null) units.push('<div><span class="k">ASAS</span><span class="num" style="font-size:26px">' + esc(r.asat) + '</span></div>');
     var dots = r.days.map(function (d) { return '<i class="dot ' + (d === 's' ? 's' : d === 'a' ? 'a' : d === '' ? 'u' : '') + '"></i>'; }).join('');
     var words = r.words.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
     var shareLabel = window.EQChronicleCard ? window.EQChronicleCard.primaryLabel() : 'Share';

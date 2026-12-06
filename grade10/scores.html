@@ -689,7 +689,7 @@ function buildStudentChapterHTML(chData, cols, ch) {
     cols.forEach(function(col) {
       var val = chData.scores[col];
       var isEmpty = val === '' || val === undefined || val === null;
-      html += '<div class="score-tile"><div class="score-tile-label">' + escapeHtml(col) + '</div><div class="score-tile-val' + (isEmpty ? ' empty' : '') + '">' + (isEmpty ? '-' : escapeHtml(val)) + '</div></div>';
+      html += '<div class="score-tile"><div class="score-tile-label">' + escapeHtml(col === 'ASAT' ? 'ASAS' : col) + '</div><div class="score-tile-val' + (isEmpty ? ' empty' : '') + '">' + (isEmpty ? '-' : escapeHtml(val)) + '</div></div>';
     });
   }
   html += '</div>';
@@ -718,7 +718,7 @@ function buildStudentFinalHTML(finData, inputCols, calcCols) {
     inputCols.forEach(function(col) {
       var val = finData.scores ? finData.scores[col] : '';
       var isEmpty = val === '' || val === undefined || val === null;
-      html += '<div class="score-tile"><div class="score-tile-label">' + escapeHtml(col) + '</div><div class="score-tile-val' + (isEmpty ? ' empty' : '') + '">' + (isEmpty ? '-' : escapeHtml(val)) + '</div></div>';
+      html += '<div class="score-tile"><div class="score-tile-label">' + escapeHtml(col === 'ASAT' ? 'ASAS' : col) + '</div><div class="score-tile-val' + (isEmpty ? ' empty' : '') + '">' + (isEmpty ? '-' : escapeHtml(val)) + '</div></div>';
     });
   }
 

@@ -85,7 +85,7 @@
     final: function (s) {
       var rows = s.units.filter(function (u) { return u.score !== '' && u.score != null; })
         .map(function (u) { return { label: u.label, score: u.score }; });
-      if (s.asat !== '' && s.asat != null) rows.push({ label: 'ASAT', score: s.asat });
+      if (s.asat !== '' && s.asat != null) rows.push({ label: 'ASAS', score: s.asat });
       return '<div class="ph dark" data-kind="dark">' + mast('FINAL SCORE') +
         '<div class="k r" style="position:absolute;left:16px;top:72px">YOUR FINAL SCORE</div>' +
         '<div class="num count" data-to="' + s.final + '" style="position:absolute;left:12px;top:96px;font-size:140px">' + s.final + '</div>' +

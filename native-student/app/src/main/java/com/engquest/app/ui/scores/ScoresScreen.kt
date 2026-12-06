@@ -187,7 +187,7 @@ private fun FinalBlock(fin: FinalScores?, no: Int) {
         return
     }
     val calc = fin.calcColumns.filterNot { it.contains("Indicator", true) || it.equals("Final Score", true) }
-    Tiles(fin.inputColumns.map { it to raw(row.inputs[it]) } + calc.map { it to (row.calc[it]?.toDoubleOrNull()?.let(::one) ?: row.calc[it]?.ifBlank { "-" } ?: "-") }, highlight = false)
+    Tiles(fin.inputColumns.map { (if (it == "ASAT") "ASAS" else it) to raw(row.inputs[it]) } + calc.map { it to (row.calc[it]?.toDoubleOrNull()?.let(::one) ?: row.calc[it]?.ifBlank { "-" } ?: "-") }, highlight = false)
     ResultRow(row.calc["Final Score"]?.toDoubleOrNull()?.let(::one) ?: "-", row.calc["Indicator"].orEmpty())
 }
 
