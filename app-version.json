@@ -1,9 +1,10 @@
 {
-  "versionCode": 19,
-  "versionName": "2.5.1",
+  "versionCode": 20,
+  "versionName": "2.5.2",
   "apk": "EngQuest-app-7fq93kx2.apk",
-  "notes": "Grade 11 colours for My ASAS.",
+  "notes": "ASAS name fixed in Scores.",
   "history": [
+    {"version": "2.5.2", "date": "2026-12-06", "notes": ["ASAS name fixed in Scores"]},
     {"version": "2.5.1", "date": "2026-12-02", "notes": ["Grade 11 colours for My ASAS"]},
     {"version": "2.5", "date": "2026-12-01", "notes": ["See your ASAS result on Home"]},
     {"version": "2.4", "date": "2026-11-20", "notes": ["The full app is back. Chronicle is now a card on Home"]},
