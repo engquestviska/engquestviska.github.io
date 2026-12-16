@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.engquest.app.data.Api
 import com.engquest.app.data.AppDb
+import com.engquest.app.data.TokenStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,8 +21,13 @@ fun testGraph(
     buzzAsked: Boolean = true,
     /** Records Firebase topic changes: "+topic" subscribed, "-topic" unsubscribed. */
     topicLog: MutableList<String> = mutableListOf(),
+    /** True starts a logged-in student (token saved), so every call carries it. */
+    loggedIn: Boolean = false,
+    tokens: TokenStore = TokenStore(context.getSharedPreferences("student-token-test", Context.MODE_PRIVATE).also { it.edit().clear().commit() })
+        .also { if (loggedIn) it.save(TEST_TOKEN) },
 ): AppGraph = AppGraph(
-    api = Api(baseUrl, OkHttpClient()),
+    api = Api(baseUrl, OkHttpClient(), tokens),
+    tokens = tokens,
     prefs = context.getSharedPreferences("student-test", Context.MODE_PRIVATE).also {
         it.edit().putBoolean("notifyAsked", buzzAsked).commit()
     },
@@ -33,3 +39,6 @@ fun testGraph(
     kickSender = {},
     topics = { on, off -> on.sorted().forEach { topicLog += "+$it" }; off.sorted().forEach { topicLog += "-$it" } },
 )
+
+/** Looks like a real login token (base64 part, a dot, 64 hex). */
+const val TEST_TOKEN = "eyJzaWQiOjF9.0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"

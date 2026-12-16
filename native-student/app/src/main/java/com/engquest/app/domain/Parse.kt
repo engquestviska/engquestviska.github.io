@@ -34,6 +34,15 @@ object Parse {
         )
     }
 
+    /** The server's `rank` / `ranked` / `classSize` (sent to logged-in students); null from an old server. */
+    fun rank(j: JsonObject): RankInfo? {
+        if ("ranked" !in j && "classSize" !in j && "rank" !in j) return null
+        val ranked = j["ranked"].int()
+        return RankInfo(j["rank"].num()?.toInt(), ranked, j["classSize"].num()?.toInt() ?: ranked)
+    }
+
+    fun activenessList(j: JsonObject) = ActivenessList(activeness(j), rank(j))
+
     fun chapterScores(j: JsonObject) = ChapterScores(
         columns = j.strings("inputCols"),
         rows = j.arr("students").map { s ->
@@ -44,6 +53,7 @@ object Parse {
                 name = s.s("name"),
             )
         },
+        rank = rank(j),
     )
 
     fun finalScores(j: JsonObject) = FinalScores(
@@ -52,6 +62,7 @@ object Parse {
         rows = j.arr("students").map { s ->
             FinalRow(s.i("no"), s.obj("scores").mapValues { it.value.num() }, s.obj("calc").mapValues { it.value.str() }, s.s("name"))
         },
+        rank = rank(j),
     )
 
     fun classAttendance(j: JsonObject) = ClassAttendance(

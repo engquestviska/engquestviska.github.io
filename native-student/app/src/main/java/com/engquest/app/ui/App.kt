@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,9 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.engquest.app.AppGraph
-import com.engquest.app.data.ApiError
-import com.engquest.app.data.RosterResult
-import com.engquest.app.data.checkRoster
+import com.engquest.app.domain.Grade
 import com.engquest.app.domain.Profile
 import com.engquest.app.ui.common.Message
 import com.engquest.app.ui.common.QuestHeader
@@ -49,46 +48,42 @@ val TABS = listOf("home", "scores", "send", "learn", "more")
 /** Screen titles for routes reached from Learn / More / the bell. */
 val ROUTE_TITLES = mapOf(
     "bell" to "What's new", "settings" to "Settings", "levelxp" to "Level / XP", "stats" to "My Statistics",
-    "taskstatus" to "Task Status", "attendance" to "Attendance", "strikes" to "My Strikes", "students" to "Student List",
+    "taskstatus" to "Task Status", "attendance" to "Attendance", "strikes" to "My Strikes",
     "materials" to "Materials", "assignments" to "Assignments", "reading" to "Reading", "vocab" to "My Vocabulary",
 )
 
-/** Login first; once a student is saved, checks the class list (renumbered or left) and shows the app. */
+/**
+ * Login first (username + password). Once a student is logged in the app shows; if the server
+ * ends the login (`needLogin`) the token is cleared and this goes back to the login screen.
+ */
 @Composable
 fun StudentApp(graph: AppGraph, link: String? = null, onLinkUsed: () -> Unit = {}) {
     var profile by remember { mutableStateOf(graph.profiles.get()) }
-    var note by rememberSaveable { mutableStateOf<String?>(null) }
+    val token by graph.tokens.state.collectAsState()
+    val expired by graph.tokens.expired.collectAsState()
     val p = profile
-    if (p == null) {
-        // Always start at the grade choice (owner, 2026-11-11): first open and after log out.
-        LoginScreen(graph.repo, preselect = null, note, onDone = {
-            graph.profiles.save(it)
-            note = null
-            profile = it
+    if (p == null || token == null) {
+        val note = if (expired) "Your login ended. Please log in again." else null
+        LoginScreen(graph.auth, note, onLoggedIn = { ok ->
+            val s = ok.student
+            val grade = Grade.ofClass(s.className)
+            val me = grade?.let { Profile(it, s.className.uppercase(), s.studentNo, s.name) }
+            if (me == null) return@LoginScreen
+            val other = p != null && (p.classId != me.classId || p.studentNo != me.studentNo)
+            if (other) {
+                // A different student on this phone: nothing of the last one goes on.
+                graph.scope.launch { graph.sendQueue.clear(); graph.repo.forgetAll() }
+                graph.forgetDevice()
+            }
+            graph.profiles.save(me)
+            graph.tokens.save(ok.token)
+            profile = me
         })
         return
     }
-    LaunchedEffect(p.classId, p.studentNo, p.name) {
-        val roster = try { graph.repo.classmates(p.classId).value } catch (e: ApiError) { return@LaunchedEffect }
-        when (val r = checkRoster(p, roster)) {
-            RosterResult.Same -> Unit
-            is RosterResult.Moved -> {
-                // Photos still waiting on this phone go out under the student's new number.
-                graph.sendQueue.renumber(p.classId, p.studentNo, r.newNo)
-                p.copy(studentNo = r.newNo, name = r.name).also { graph.profiles.save(it); profile = it }
-            }
-            RosterResult.Gone -> {
-                // As at log out: nothing waiting goes out under a number that is now someone else's.
-                graph.sendQueue.clear()
-                graph.forgetDevice()
-                graph.profiles.clear()
-                note = "We couldn't find your name in ${p.classId} any more. Please pick it again."
-                profile = null
-            }
-        }
-    }
     EqTheme(p.grade) {
         Shell(graph, p, link, onLinkUsed, onLogOut = {
+            graph.tokens.clear()
             graph.profiles.clear()
             profile = null
         })
@@ -188,12 +183,13 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
                     "vocab" -> VocabScreen(graph, profile, onBack = { page = null })
                     "asas" -> Column(Modifier.fillMaxSize()) {
                         QuestHeader(title = "My ASAS", onBack = { page = null })
-                        com.engquest.app.ui.chronicle.ChronicleScreen(profile, url = com.engquest.app.ui.chronicle.ASAS_URL, onLogOut = ::logOut)
+                        com.engquest.app.ui.chronicle.ChronicleScreen(profile, url = com.engquest.app.ui.chronicle.ASAS_URL, token = graph.tokens.get(), onLogOut = ::logOut)
                     }
                     "chronicle" -> Column(Modifier.fillMaxSize()) {
                         QuestHeader(title = "Chronicle", onBack = { page = null })
                         com.engquest.app.ui.chronicle.ChronicleScreen(
                             profile,
+                            token = graph.tokens.get(),
                             url = com.engquest.app.ui.chronicle.CHRONICLE_URL + if (com.engquest.app.BuildConfig.CHRONICLE_DEMO) "?demo=1" else "",
                             onLogOut = ::logOut,
                         )
@@ -218,7 +214,7 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
                         )
                     }
                     "bell" -> BellScreen(graph, profile, onBack = { page = null }, onOpen = ::open)
-                    "levelxp", "attendance", "strikes", "taskstatus", "students", "stats" ->
+                    "levelxp", "attendance", "strikes", "taskstatus", "stats" ->
                         MorePage(graph, profile, current, onBack = { page = null })
                     "materials", "assignments", "reading" -> MaterialsScreen(
                         graph, profile,

@@ -47,6 +47,11 @@ private const val INSTAGRAM = "com.instagram.android"
 /** Only the Chronicle page itself (with any ?query or #part) loads inside the app; the rest opens outside. */
 fun staysInChronicle(url: String): Boolean = staysInPage(url, CHRONICLE_URL)
 
+/** JavaScript that puts the login token where the website's own pages look for it (or removes it when logged out). */
+fun tokenScript(token: String?): String =
+    if (token.isNullOrBlank()) "try{localStorage.removeItem('eq_student_token')}catch(e){}"
+    else "try{localStorage.setItem('eq_student_token'," + kotlinx.serialization.json.JsonPrimitive(token) + ")}catch(e){}"
+
 /** What the page reads through `EngQuestApp.profile()` to know whose semester to show. */
 fun profileJson(p: Profile): String = buildJsonObject {
     put("grade", p.grade.number)
@@ -109,7 +114,7 @@ class ChronicleBridge(private val context: Context, private val profile: Profile
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun ChronicleScreen(profile: Profile, url: String = CHRONICLE_URL, onLogOut: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun ChronicleScreen(profile: Profile, url: String = CHRONICLE_URL, token: String? = null, onLogOut: () -> Unit = {}, modifier: Modifier = Modifier) {
     AndroidView(
         modifier = modifier.fillMaxSize().testTag("chronicle"),
         factory = { ctx ->
@@ -118,6 +123,12 @@ fun ChronicleScreen(profile: Profile, url: String = CHRONICLE_URL, onLogOut: () 
                 settings.domStorageEnabled = true
                 // Keep the bridge on the Chronicle page only; any other link opens in the browser.
                 webViewClient = object : WebViewClient() {
+                    // A logged-in student opens Chronicle without a PIN: the page finds the login token where
+                    // the website keeps it (and the server then skips the PIN). Without one, the PIN flow stays.
+                    override fun onPageStarted(view: WebView, pageUrl: String?, favicon: android.graphics.Bitmap?) {
+                        view.evaluateJavascript(tokenScript(token), null)
+                    }
+
                     override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                         val target = request.url.toString()
                         if (staysInPage(target, url.substringBefore('?').substringBefore('#'))) return false

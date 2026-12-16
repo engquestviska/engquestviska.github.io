@@ -42,6 +42,8 @@ import com.engquest.app.data.ApiError
 import com.engquest.app.domain.ChapterScores
 import com.engquest.app.domain.FinalScores
 import com.engquest.app.domain.Profile
+import com.engquest.app.domain.RankInfo
+import com.engquest.app.domain.label
 import com.engquest.app.ui.common.EqCard
 import com.engquest.app.ui.common.Loading
 import com.engquest.app.ui.common.Message
@@ -199,6 +201,26 @@ private fun FinalBlock(fin: FinalScores?, no: Int) {
 private fun Leaderboard(chapters: List<ChapterScores?>, final: FinalScores?, myNo: Int) {
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 class rank, 1..3 chapter
     val eq = LocalEq.current
+    // A logged-in student's reply holds only their own row plus the server's count: show "#n of N".
+    val own: RankInfo? = if (filter == 0) final?.rank else chapters.getOrNull(filter - 1)?.rank
+    if (own != null) {
+        SectionTitle("Class rank")
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tab("Class Rank", filter == 0, Modifier.testTag("lb-rank")) { filter = 0 }
+            (1..3).forEach { c -> Tab("Ch $c", filter == c, Modifier) { filter = c } }
+        }
+        Spacer(Modifier.height(8.dp))
+        EqCard(Modifier.padding(horizontal = 14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(own.label() ?: "Not ranked yet", style = MaterialTheme.typography.headlineMedium, color = eq.accent, modifier = Modifier.testTag("my-rank"))
+                Text(
+                    if (own.rank == null) "You will get a place when you have a score." else if (filter == 0) "by Final Score" else "by Chapter $filter average",
+                    style = MaterialTheme.typography.bodySmall, color = eq.muted,
+                )
+            }
+        }
+        return
+    }
     val sorted = if (filter == 0) {
         final?.rows.orEmpty().mapNotNull { r -> r.calc["Final Score"]?.toDoubleOrNull()?.let { Triple(r.no, r.name, it) } }
     } else {

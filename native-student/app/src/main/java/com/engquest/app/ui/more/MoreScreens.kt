@@ -37,6 +37,8 @@ import com.engquest.app.AppGraph
 import com.engquest.app.data.Fresh
 import com.engquest.app.domain.Activeness
 import com.engquest.app.domain.Profile
+import com.engquest.app.domain.Rank
+import com.engquest.app.domain.label
 import com.engquest.app.domain.levelFromXp
 import com.engquest.app.domain.levelTitle
 import com.engquest.app.ui.ROUTE_TITLES
@@ -69,8 +71,6 @@ fun MoreScreen(profile: Profile, onOpen: (String) -> Unit, onLogOut: () -> Unit)
             Item("📅", "Attendance", Tint.violet) { onOpen("attendance") }
             Item("⚠️", "My Strikes", Tint.red) { onOpen("strikes") }
         }
-        SectionTitle("My class")
-        Group { Item("👥", "Student List", Tint.slate) { onOpen("students") } }
         SectionTitle("App")
         Group {
             Item("⚙️", "Settings", Tint.slate) { onOpen("settings") }
@@ -82,7 +82,7 @@ fun MoreScreen(profile: Profile, onOpen: (String) -> Unit, onLogOut: () -> Unit)
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Log out?") },
-            text = { Text("You'll pick your class and name again next time.") },
+            text = { Text("You'll log in with your username and password again next time.") },
             confirmButton = { TextButton(onClick = { confirm = false; onLogOut() }) { Text("Yes, log out") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Stay") } },
         )
@@ -117,7 +117,6 @@ fun MorePage(graph: AppGraph, profile: Profile, route: String, onBack: () -> Uni
             "attendance" -> AttendancePage(graph, profile)
             "strikes" -> StrikesPage(graph, profile)
             "taskstatus" -> TaskStatusPage(graph, profile)
-            "students" -> StudentsPage(graph, profile)
             "stats" -> StatsPage(graph, profile)
         }
         Spacer(Modifier.height(20.dp))
@@ -152,8 +151,9 @@ private val XP_ROWS = listOf(
 )
 
 @Composable
-private fun LevelXp(graph: AppGraph, p: Profile) = Loaded({ graph.repo.activeness(p.classId) }) { list ->
-    val me = list.firstOrNull { it.no == p.studentNo }
+private fun LevelXp(graph: AppGraph, p: Profile) = Loaded({ graph.repo.activenessList(p.classId) }) { data ->
+    val me = data.rows.firstOrNull { it.no == p.studentNo }
+    val place = Rank.xp(data, p.studentNo)?.label()
     if (me == null) { Message("No XP yet."); return@Loaded }
     val lv = levelFromXp(me.total)
     val eq = LocalEq.current
@@ -164,6 +164,7 @@ private fun LevelXp(graph: AppGraph, p: Profile) = Loaded({ graph.repo.activenes
         Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp)).background(eq.line)) {
             Box(Modifier.fillMaxWidth(lv.progress.coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(99.dp)).background(eq.act1))
         }
+        if (place != null) Text("Class rank by XP: $place", style = MaterialTheme.typography.bodyMedium, color = eq.accent, modifier = Modifier.padding(top = 10.dp).testTag("xp-rank"))
         if (me.indicator.isNotBlank()) Pill(me.indicator, Tint.amber, Tint.amberInk, Modifier.padding(top = 10.dp))
     }
     SectionTitle("Where your XP comes from")
@@ -236,24 +237,6 @@ private fun TaskStatusPage(graph: AppGraph, p: Profile) = Loaded({ graph.repo.ta
                     Text(k.replace(Regex("^C\\d+T"), "Task "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     if (tasks[k] == true) Pill("Done", Tint.green, Tint.greenInk) else Pill("Not yet", Tint.slate, Tint.slateInk)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StudentsPage(graph: AppGraph, p: Profile) = Loaded({ graph.repo.activeness(p.classId) }) { list ->
-    EqCard(Modifier.padding(14.dp)) {
-        list.sortedBy { it.no }.forEach { s ->
-            val me = s.no == p.studentNo
-            val lv = levelFromXp(s.total)
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (me) LocalEq.current.accentSoft else Color.Transparent).padding(horizontal = 6.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("${s.no}", style = MaterialTheme.typography.labelLarge, color = LocalEq.current.accent, modifier = Modifier.width(30.dp))
-                Text(s.name + if (me) " (you)" else "", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Lv ${lv.level}", style = MaterialTheme.typography.labelLarge, color = LocalEq.current.muted)
             }
         }
     }

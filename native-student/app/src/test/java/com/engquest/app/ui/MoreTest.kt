@@ -40,20 +40,21 @@ class MoreTest {
 
     @Test fun moreListsEveryPage() {
         compose.setContent { EqTheme(Grade.G10) { MoreScreen(me, onOpen = {}, onLogOut = {}) } }
-        for (t in listOf("Level / XP", "My Statistics", "Task Status", "Attendance", "My Strikes", "Student List", "Settings", "Log out"))
+        for (t in listOf("Level / XP", "My Statistics", "Task Status", "Attendance", "My Strikes", "Settings", "Log out"))
             compose.onNodeWithText(t).performScrollTo().assertExists()
     }
 
     @Test fun logOutFromTheAppReturnsToLogin() {
-        val graph = testGraph(context, fake.start())
+        val graph = testGraph(context, fake.start(), loggedIn = true)
         graph.profiles.save(me)
         compose.setContent { StudentApp(graph) }
         compose.onNodeWithTag("tab-More").performClick()
         compose.onNodeWithText("Log out").performScrollTo().performClick()
         compose.onNodeWithText("Log out", useUnmergedTree = true).assertExists() // confirm dialog
         compose.onAllNodes(hasText("Yes, log out"))[0].performClick()
-        waitText("Which grade are you in?")
+        waitText("Log in with your username and password")
         assertNull(graph.profiles.get())
+        assertNull(graph.tokens.get())
     }
 
     private fun page(route: String) {
@@ -66,6 +67,18 @@ class MoreTest {
         waitText("119 XP")
         waitText("Answering")
         waitText("3 × 5 XP")
+    }
+
+    @Test fun levelXpShowsTheServersPlaceForALoggedInStudent() {
+        fake.replies["getAllActiveness"] = """{"students":[{"no":1,"name":"Student 1","Total":119}],"classSize":36,"rank":5,"ranked":31}"""
+        val graph = testGraph(context, fake.start(), loggedIn = true)
+        compose.setContent { EqTheme(Grade.G10) { MorePage(graph, me, "levelxp", onBack = {}) } }
+        waitText("Class rank by XP: #5 of 31")
+    }
+
+    @Test fun levelXpCountsThePlaceItselfWhenAnOldServerSendsTheWholeClass() {
+        page("levelxp")
+        waitText("Class rank by XP: #")
     }
 
     @Test fun attendanceCountsEachStatus() {
@@ -82,11 +95,6 @@ class MoreTest {
     @Test fun taskStatusShowsDoneAndNotDone() {
         page("taskstatus")
         waitText("6 of 9 tasks done")
-    }
-
-    @Test fun studentListShowsClassmates() {
-        page("students")
-        waitText("Student 3")
     }
 
     @Test fun statisticsSummarise() {

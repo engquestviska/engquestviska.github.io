@@ -15,6 +15,8 @@ class FakeServer {
     val server = MockWebServer()
     val replies = mutableMapOf<String, String>()
     val requests = CopyOnWriteArrayList<Pair<String, String>>()
+    /** The path + query of every request, so a test can check nothing secret is in the link. */
+    val paths = CopyOnWriteArrayList<String>()
     /** When true every request fails like a dead connection. */
     @Volatile var down = false
 
@@ -25,6 +27,7 @@ class FakeServer {
                 val url = request.requestUrl!!
                 val action = url.queryParameter("action").orEmpty()
                 val body = request.body.readUtf8()
+                paths += request.path.orEmpty()
                 requests += action to (if (request.method == "POST") body else url.query.orEmpty())
                 val text = replies[action]
                     ?: FakeServer::class.java.getResource("/fixtures/$action.json")?.readText()

@@ -3,6 +3,7 @@ package com.engquest.app.data
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -39,15 +40,21 @@ sealed class ApiError(message: String, val userMessage: String, cause: Throwable
 
 /**
  * Talks to the Worker's `/exec` bridge. Reads are GET with query params (no `callback`, so the
- * reply is plain JSON); writes are POST with every param in a JSON body.
+ * reply is plain JSON) until the student is logged in, then POST; writes are POST with every param in a JSON body.
  */
-class Api(baseUrl: String, client: OkHttpClient) {
+class Api(baseUrl: String, client: OkHttpClient, private val tokens: TokenStore? = null) {
     private val base = baseUrl.toHttpUrl()
     private val client = client.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
     /** Photo sends can be ~1.5 MB: a slow classroom connection needs minutes, not 20 seconds. */
     private val uploadClient = client.newBuilder().callTimeout(3, TimeUnit.MINUTES).build()
 
+    /**
+     * A read. Logged out it is a GET with the params in the link; logged in it is a POST so the
+     * login token goes in the body and never in the link.
+     */
     suspend fun read(action: String, params: Map<String, String>): JsonObject {
+        val token = tokens?.get()
+        if (token != null) return write(action, params)
         val url = base.newBuilder().addQueryParameter("action", action).apply {
             for ((k, v) in params) addQueryParameter(k, v)
         }.build()
@@ -56,18 +63,43 @@ class Api(baseUrl: String, client: OkHttpClient) {
 
     suspend fun write(action: String, params: Map<String, String>): JsonObject {
         val url = base.newBuilder().addQueryParameter("action", action).build()
-        val body = JsonObject((params + ("action" to action)).mapValues { JsonPrimitive(it.value) })
+        val body = JsonObject(withToken(params.mapValues<String, String, JsonElement> { JsonPrimitive(it.value) } + ("action" to JsonPrimitive(action))))
         return send(Request.Builder().url(url).post(body.toString().toRequestBody(JSON_TYPE)).build())
     }
 
     /** A write whose params are not all plain text (the photo list of submitTaskPhoto). */
     suspend fun writeJson(action: String, body: JsonObject): JsonObject {
         val url = base.newBuilder().addQueryParameter("action", action).build()
-        val full = JsonObject(body + ("action" to JsonPrimitive(action)))
+        val full = JsonObject(withToken(body + ("action" to JsonPrimitive(action))))
         return send(Request.Builder().url(url).post(full.toString().toRequestBody(JSON_TYPE)).build(), uploadClient)
     }
 
-    private suspend fun send(request: Request, via: OkHttpClient = client): JsonObject {
+    /**
+     * Login calls: no saved token is sent, and a refusal ("Wrong username or password", "Locked") is
+     * returned as the reply so the caller can read `triesLeft` / `retryAt`. Network trouble still throws.
+     */
+    suspend fun writeRaw(action: String, params: Map<String, String>): JsonObject {
+        val url = base.newBuilder().addQueryParameter("action", action).build()
+        val body = JsonObject(params.mapValues<String, String, JsonElement> { JsonPrimitive(it.value) } + ("action" to JsonPrimitive(action)))
+        return sendRaw(Request.Builder().url(url).post(body.toString().toRequestBody(JSON_TYPE)).build(), client)
+    }
+
+    /**
+     * Adds the login token to a body. A call that already uses `token` for something else (the push
+     * token of registerStudentDevice) gets it as `authToken` instead.
+     */
+    private fun withToken(body: Map<String, JsonElement>): Map<String, JsonElement> {
+        val t = tokens?.get() ?: return body
+        return when {
+            "authToken" in body -> body
+            "token" in body -> body + ("authToken" to JsonPrimitive(t))
+            else -> body + ("token" to JsonPrimitive(t))
+        }
+    }
+
+    private suspend fun send(request: Request, via: OkHttpClient = client): JsonObject = check(sendRaw(request, via))
+
+    private suspend fun sendRaw(request: Request, via: OkHttpClient): JsonObject {
         val text = suspendCancellableCoroutine { cont ->
             val call = via.newCall(request)
             cont.invokeOnCancellation { call.cancel() }
@@ -102,7 +134,7 @@ class Api(baseUrl: String, client: OkHttpClient) {
                 }
             })
         }
-        return check(parse(text))
+        return parse(text)
     }
 
     private fun parse(text: String): JsonObject =
@@ -116,6 +148,11 @@ class Api(baseUrl: String, client: OkHttpClient) {
         val error = (json["error"] as? JsonPrimitive)?.contentOrNull
         if ((json["retry"] as? JsonPrimitive)?.booleanOrNull == true) {
             throw ApiError.RetryLater(error ?: "Request in progress")
+        }
+        // The login token is missing, ended or no longer valid: forget it so the app shows the login.
+        if ((json["needLogin"] as? JsonPrimitive)?.booleanOrNull == true) {
+            tokens?.expire()
+            throw ApiError.Unauthorized()
         }
         if (error == "Unauthorized") throw ApiError.Unauthorized()
         if (error != null) throw ApiError.Server(error)

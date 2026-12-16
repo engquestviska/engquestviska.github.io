@@ -11,6 +11,8 @@ import com.engquest.app.data.ProfileStore
 import com.engquest.app.data.Repo
 import com.engquest.app.data.SendQueue
 import com.engquest.app.data.SendWorker
+import com.engquest.app.data.StudentAuth
+import com.engquest.app.data.TokenStore
 import java.io.File
 import com.engquest.app.domain.Profile
 import com.engquest.app.push.NotifyPrefs
@@ -34,6 +36,8 @@ interface GraphOwner {
  */
 class AppGraph(
     val api: Api,
+    /** The login token, shared with [api] (which attaches it to every call). */
+    val tokens: TokenStore,
     val prefs: SharedPreferences,
     private val legacyPrefs: SharedPreferences,
     val db: AppDb,
@@ -53,6 +57,7 @@ class AppGraph(
 ) {
     val repo = Repo(api, db)
     val profiles = ProfileStore(prefs)
+    val auth = StudentAuth(api)
     val sendQueue = SendQueue(db, api, sendDir, kickSender)
     val notify = NotifyPrefs(prefs)
 
@@ -67,6 +72,7 @@ class AppGraph(
             pushToken { t -> notify.saveToken(t); syncNotifyPrefs(p) }
             return
         }
+        // `token` here is the phone's push token, so the login token rides along as `authToken` (see Api).
         val body = mapOf("token" to token, "className" to p.classId, "studentNo" to p.studentNo.toString(), "prefs" to notify.json())
         scope.launch { runCatching { api.write("registerStudentDevice", body) } }
         // Class-wide news (materials, announcements) comes through one topic per grade and kind.
@@ -77,7 +83,9 @@ class AppGraph(
     /** Log out: the server stops notifying this phone for that student. */
     fun forgetDevice() {
         val token = notify.token() ?: return
-        scope.launch { runCatching { api.write("unregisterStudentDevice", mapOf("token" to token)) } }
+        // The login token is read now: it is cleared right after, before this call goes out.
+        val body = mapOf("token" to token) + (tokens.get()?.let { mapOf("authToken" to it) } ?: emptyMap())
+        scope.launch { runCatching { api.write("unregisterStudentDevice", body) } }
         topics(emptySet(), ALL_TOPICS)
         // The next student on this phone is asked about notifications again.
         notify.on = false
@@ -101,8 +109,9 @@ class AppGraph(
         val CLASS_KINDS = listOf("material", "announcement")
         val ALL_TOPICS = listOf("10", "11").flatMap { g -> CLASS_KINDS.map { "eq_g${g}_$it" } }.toSet()
 
-        fun create(context: Context): AppGraph = AppGraph(
-            api = Api(BASE_URL, OkHttpClient()),
+        fun create(context: Context): AppGraph = TokenStore.open(context).let { tokens -> AppGraph(
+            api = Api(BASE_URL, OkHttpClient(), tokens),
+            tokens = tokens,
             prefs = context.getSharedPreferences("student", Context.MODE_PRIVATE),
             legacyPrefs = context.getSharedPreferences("engquest", Context.MODE_PRIVATE),
             db = AppDb.open(context),
@@ -118,7 +127,7 @@ class AppGraph(
                 BuildConfig.VERSION_CODE,
                 OkHttpClient(),
             ),
-        )
+        ) }
 
         private fun networkStatus(context: Context): StateFlow<Boolean> {
             val cm = context.getSystemService(ConnectivityManager::class.java)

@@ -1,5 +1,6 @@
 package com.engquest.app.data
 
+import com.engquest.app.domain.Activeness
 import com.engquest.app.domain.Grade
 import com.engquest.app.domain.Parse
 import com.engquest.app.domain.Profile
@@ -39,7 +40,9 @@ class Repo(
     private fun me(p: Profile) = mapOf("className" to p.classId, "studentNo" to p.studentNo.toString())
 
     suspend fun classmates(classId: String) = cached("getStudents", mapOf("className" to classId), Parse::classmates)
-    suspend fun activeness(classId: String) = cached("getAllActiveness", mapOf("className" to classId), Parse::activeness)
+    suspend fun activeness(classId: String): Fresh<List<Activeness>> =
+        activenessList(classId).let { Fresh(it.value.rows, it.fromCache, it.savedAt) }
+    suspend fun activenessList(classId: String) = cached("getAllActiveness", mapOf("className" to classId), Parse::activenessList)
     suspend fun chapterScores(classId: String, chapter: Int) =
         cached("getChapterScores", mapOf("className" to classId, "chapter" to chapter.toString()), Parse::chapterScores)
     suspend fun finalScores(classId: String) = cached("getFinalScores", mapOf("className" to classId), Parse::finalScores)

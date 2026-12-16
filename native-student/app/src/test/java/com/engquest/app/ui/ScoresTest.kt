@@ -79,6 +79,21 @@ class ScoresTest {
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("rank-row")).fetchSemanticsNodes().size == 5 }
     }
 
+    private fun startLoggedIn() {
+        fake.replies["getFinalScores"] = """{"inputCols":["ASAT"],"calcCols":["Final Score","Indicator"],"students":[{"no":1,"name":"Student 1","scores":{"ASAT":"40"},"calc":{"Final Score":"38","Indicator":"Safe"}}],"classSize":36,"rank":7,"ranked":30}"""
+        fake.replies["getChapterScores"] = """{"inputCols":["Task 1"],"students":[{"no":1,"name":"Student 1","scores":{"Task 1":"80"},"average":76,"finalScore":76,"indicator":"Safe"}],"classSize":36,"rank":3,"ranked":28}"""
+        val graph = testGraph(context, fake.start(), loggedIn = true)
+        compose.setContent { EqTheme(Grade.G10) { ScoresScreen(graph, Profile(Grade.G10, "XE2", 1, "Student 1")) } }
+    }
+
+    @Test fun loggedInStudentSeesOwnPlaceFromTheServerNotAClassList() {
+        startLoggedIn()
+        waitText("#7 of 30")
+        assertEquals(0, compose.onAllNodes(hasTestTag("rank-row")).fetchSemanticsNodes().size)
+        compose.onAllNodes(hasText("Ch 1")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        waitText("#3 of 28")
+    }
+
     @Test fun studentWithNoRowSeesNoDataYet() {
         start(no = 99)
         waitText("No scores yet")

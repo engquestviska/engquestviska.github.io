@@ -50,7 +50,7 @@ class ShellTest {
     @After fun tearDown() = fake.stop()
 
     private fun start(profile: Profile?) {
-        graph = testGraph(context, fake.start())
+        graph = testGraph(context, fake.start(), loggedIn = true)
         if (profile != null) graph.profiles.save(profile)
         compose.setContent {
             CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { StudentApp(graph) }
@@ -60,7 +60,7 @@ class ShellTest {
     private fun waitText(t: String) = compose.waitUntil(5000) { compose.onAllNodes(hasText(t)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun askedOnceAboutNotificationsAndNotNowRemembers() {
-        graph = testGraph(context, fake.start(), buzzAsked = false)
+        graph = testGraph(context, fake.start(), buzzAsked = false, loggedIn = true)
         graph.profiles.save(Profile(Grade.G10, "XE2", 1, "Student 1"))
         compose.setContent {
             CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { StudentApp(graph) }
@@ -73,7 +73,7 @@ class ShellTest {
     }
 
     @Test fun openingTheAppReRegistersAPhoneWithNotificationsOn() {
-        graph = testGraph(context, fake.start())
+        graph = testGraph(context, fake.start(), loggedIn = true)
         graph.notify.on = true
         graph.notify.saveToken("tok-9")
         graph.profiles.save(Profile(Grade.G10, "XE2", 1, "Student 1"))
@@ -84,7 +84,7 @@ class ShellTest {
     }
 
     @Test fun aNotificationLinkOpensItsPage() {
-        graph = testGraph(context, fake.start())
+        graph = testGraph(context, fake.start(), loggedIn = true)
         graph.profiles.save(Profile(Grade.G10, "XE2", 1, "Student 1"))
         compose.setContent {
             CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { StudentApp(graph, link = "strikes") }
@@ -94,14 +94,22 @@ class ShellTest {
 
     @Test fun noProfileShowsLogin() {
         start(null)
-        compose.onNodeWithText("Which grade are you in?").assertIsDisplayed()
+        compose.onNodeWithText("Log in with your username and password").assertIsDisplayed()
     }
 
-    @Test fun firstOpenStartsAtTheGradeChoiceEvenIfTheOldAppSavedAGrade() {
-        context.getSharedPreferences("engquest-test", Context.MODE_PRIVATE).edit().putString("grade", "11").commit()
-        start(null)
-        compose.onNodeWithText("Which grade are you in?").assertIsDisplayed()
-        context.getSharedPreferences("engquest-test", Context.MODE_PRIVATE).edit().clear().commit()
+    @Test fun aSavedNameWithoutALoginTokenStillAsksForTheLogin() {
+        graph = testGraph(context, fake.start())
+        graph.profiles.save(Profile(Grade.G10, "XE2", 1, "Student 1"))
+        compose.setContent { CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { StudentApp(graph) } }
+        compose.onNodeWithText("Log in with your username and password").assertIsDisplayed()
+    }
+
+    @Test fun theServerEndingTheLoginSendsTheStudentBackToLoginWithANote() {
+        start(Profile(Grade.G10, "XE2", 1, "Student 1"))
+        compose.onNodeWithTag("screen-home").assertExists()
+        compose.runOnUiThread { graph.tokens.expire() }
+        waitText("Your login ended. Please log in again.")
+        compose.onNodeWithText("Log in with your username and password").assertIsDisplayed()
     }
 
     @Test fun fiveTabsAndSendOpensSend() {
@@ -119,21 +127,8 @@ class ShellTest {
         compose.onNodeWithTag("screen-home").assertIsDisplayed()
     }
 
-    @Test fun renumberedStudentIsFollowed() {
-        // Fixture XE2 roster: "Student 3" is number 2.
-        start(Profile(Grade.G10, "XE2", 9, "Student 3"))
-        compose.waitUntil(5000) { graph.profiles.get()?.studentNo == 2 }
-        assertEquals(2, graph.profiles.get()?.studentNo)
-    }
-
-    @Test fun studentWhoLeftPicksAgain() {
-        start(Profile(Grade.G10, "XE2", 1, "Nobody Here"))
-        waitText("We couldn't find your name in XE2 any more. Please pick it again.")
-        assertNull(graph.profiles.get())
-    }
-
     @Test fun openingTheAppTellsTheServerWhenNotificationsWereTurnedOff() {
-        graph = testGraph(context, fake.start())
+        graph = testGraph(context, fake.start(), loggedIn = true)
         graph.notify.on = false
         graph.notify.saveToken("tok-9")
         graph.profiles.save(Profile(Grade.G10, "XE2", 1, "Student 1"))
@@ -142,30 +137,6 @@ class ShellTest {
         }
         compose.waitUntil(10_000) { fake.calls("registerStudentDevice").isNotEmpty() }
         assertTrue(fake.calls("registerStudentDevice").last().contains("\\\"on\\\":false"))
-    }
-
-    @Test fun renumberedStudentsWaitingPhotosFollowThem() {
-        graph = testGraph(context, fake.start())
-        val photo = java.io.File(context.cacheDir, "p.jpg").apply { writeBytes(byteArrayOf(1)) }
-        kotlinx.coroutines.runBlocking { graph.sendQueue.enqueue(Profile(Grade.G10, "XE2", 9, "Student 3"), "C1T1", listOf(photo)) }
-        graph.profiles.save(Profile(Grade.G10, "XE2", 9, "Student 3"))
-        compose.setContent {
-            CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { StudentApp(graph) }
-        }
-        compose.waitUntil(5000) { graph.profiles.get()?.studentNo == 2 }
-        compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { graph.db.photoSendDao().all().single().studentNo } == 2 }
-    }
-
-    @Test fun studentWhoLeftLosesTheirWaitingPhotos() {
-        graph = testGraph(context, fake.start())
-        val photo = java.io.File(context.cacheDir, "q.jpg").apply { writeBytes(byteArrayOf(1)) }
-        kotlinx.coroutines.runBlocking { graph.sendQueue.enqueue(Profile(Grade.G10, "XE2", 1, "Nobody Here"), "C1T1", listOf(photo)) }
-        graph.profiles.save(Profile(Grade.G10, "XE2", 1, "Nobody Here"))
-        compose.setContent {
-            CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { StudentApp(graph) }
-        }
-        waitText("We couldn't find your name in XE2 any more. Please pick it again.")
-        compose.waitUntil(5000) { kotlinx.coroutines.runBlocking { graph.db.photoSendDao().all().isEmpty() } }
     }
 
     @Test fun chronicleShowsABannerOnHomeAndClosesSendAndVocabulary() {
@@ -180,7 +151,7 @@ class ShellTest {
         compose.onNodeWithTag("tab-Learn").performClick()
         compose.onNodeWithText("Materials").assertExists()
         compose.onNodeWithText("My Vocabulary").assertDoesNotExist()
-        assertTrue(fake.calls("getChronicleStatus").single().contains("className=XE2"))
+        assertTrue(fake.calls("getChronicleStatus").single().contains("XE2"))
     }
 
     @Test fun tappingTheChronicleBannerOpensChronicleAndBackReturnsHome() {

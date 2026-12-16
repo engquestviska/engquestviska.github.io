@@ -5,6 +5,9 @@ data class Profile(val grade: Grade, val classId: String, val studentNo: Int, va
 
 data class Classmate(val no: Int, val name: String, val nickname: String)
 
+/** getAllActiveness: the XP rows plus the server's rank (null from an old server that sends the whole class). */
+data class ActivenessList(val rows: List<Activeness>, val rank: RankInfo?)
+
 data class CustomAward(val reason: String, val points: Int)
 
 /** One student's XP counters (from getAllActiveness). [total] is the server's, never recomputed. */
@@ -33,12 +36,21 @@ data class ChapterRow(
     val name: String = "",
 )
 
-data class ChapterScores(val columns: List<String>, val rows: List<ChapterRow>)
+/**
+ * Where the student stands, from the server's own count (a logged-in student gets only their own row
+ * plus these): [rank] is null when they have no score yet; [ranked] is how many students have one.
+ */
+data class RankInfo(val rank: Int?, val ranked: Int, val classSize: Int)
+
+/** "#3 of 30", or null when the student is not ranked yet. */
+fun RankInfo.label(): String? = rank?.let { "#$it of $ranked" }
+
+data class ChapterScores(val columns: List<String>, val rows: List<ChapterRow>, val rank: RankInfo? = null)
 
 /** getFinalScores: typed inputs (ASAT) and computed columns (Chapter 1…, Average, Final Score, Indicator). */
 data class FinalRow(val no: Int, val inputs: Map<String, Double?>, val calc: Map<String, String>, val name: String = "")
 
-data class FinalScores(val inputColumns: List<String>, val calcColumns: List<String>, val rows: List<FinalRow>)
+data class FinalScores(val inputColumns: List<String>, val calcColumns: List<String>, val rows: List<FinalRow>, val rank: RankInfo? = null)
 
 data class Meeting(val number: Int, val date: String)
 
