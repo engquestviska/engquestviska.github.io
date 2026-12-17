@@ -34,7 +34,7 @@ const act = async (action, p) => {
   if (r.data.error) throw new Error(action + ': ' + r.data.error);
   return r.data;
 };
-const students = await seed({ db, act, storage, seedTeacher, createClassAccounts, studentChangePassword });
+const { students, teacher } = await seed({ db, act, storage, seedTeacher, createClassAccounts, studentChangePassword });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
 
@@ -43,6 +43,7 @@ http.createServer(async (req, res) => {
   const send = (status, type, body) => { res.writeHead(status, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(body); };
   try {
     if (url.pathname === '/test-students.json') return send(200, 'application/json', JSON.stringify(students));
+    if (url.pathname === '/test-teacher.json') return send(200, 'application/json', JSON.stringify(teacher));
     if (url.pathname === '/exec') {
       let text = '';
       for await (const part of req) text += part;

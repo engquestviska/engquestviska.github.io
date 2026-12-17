@@ -33,7 +33,7 @@ const cacheKey = () => CACHE + me().className + '_' + me().studentNo;
 export const savedData = () => read(cacheKey());
 export const saveData = (d) => write(cacheKey(), d);
 
-async function send(body, timeout) {
+export async function send(body, timeout) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), timeout);
   try {

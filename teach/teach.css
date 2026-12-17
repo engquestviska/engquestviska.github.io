@@ -1,0 +1,147 @@
+/* Teacher site. Everything shared with students lives in ../student/style.css; this is only what teachers need extra. */
+[hidden]{display:none!important}
+/* Above the bar with the save button, so it never covers it. */
+#toast{bottom:calc(env(safe-area-inset-bottom) + 160px)}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tools .btn{min-height:46px}
+.pickclass select{width:auto;min-width:118px;height:46px;font-weight:600}
+textarea{width:100%;font:inherit;color:inherit;padding:11px 14px;border:1px solid #8a8a93;border-radius:10px;background:#fff;resize:vertical}
+.num{width:26px;flex:none;color:var(--soft);font-variant-numeric:tabular-nums}
+.pad{padding:18px 16px}
+.pad h3{margin:0 0 4px}
+.pad p{color:var(--soft)}
+.note.top{padding:0 4px 10px}
+.row .link{flex:none;display:inline-flex;align-items:center}
+.row[aria-current]{background:var(--tint-soft)}
+.inline{display:flex;gap:10px;align-items:flex-end;margin-top:12px}
+.inline label:not(.sr){flex:1;display:grid;gap:6px;font-weight:600;font-size:15px}
+.inline .btn{min-height:48px;white-space:nowrap}
+.low{color:var(--bad)}
+.tabs em{font-style:normal;font-size:13px;font-weight:700;background:var(--bad);color:#fff;border-radius:10px;min-width:20px;padding:1px 6px;text-align:center}
+.status-line{color:var(--soft);font-size:15px;padding:18px 4px 10px}
+.status-line.bad{color:var(--bad);font-weight:600}
+
+/* ---- check work ---- */
+.mail-view .card .empty{padding:60px 20px}
+.mail-list .card{margin-top:26px}
+.view-top h2{font-size:25px}
+.view-top p{color:var(--soft);margin-top:2px}
+.pages{display:grid;gap:14px;margin:16px 0}
+.page{display:grid;place-items:center;width:100%;min-height:220px;background:var(--fill);border-radius:var(--r-card);overflow:hidden;color:var(--soft);text-align:center}
+.page img{max-width:100%;max-height:72vh;object-fit:contain}
+img[data-t="1"]{transform:rotate(90deg)}img[data-t="2"]{transform:rotate(180deg)}img[data-t="3"]{transform:rotate(270deg)}
+.page:has(img[data-t="1"]),.page:has(img[data-t="3"]){aspect-ratio:1}
+.page:has(img[data-t="1"]) img,.page:has(img[data-t="3"]) img{max-height:100%;max-width:100%}
+.judge{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:12px}
+.judge label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.judge input{width:92px;font-size:20px;font-weight:600;text-align:center}
+.judge .btn{flex:1;min-height:48px;padding:0 8px;white-space:nowrap}
+.judge .danger{flex:none;padding:0 12px;border:1px solid var(--line)}
+.judge .error{width:100%}
+.zoom{flex:1;overflow:auto}
+.zoom img{width:100%}
+
+/* ---- attendance ---- */
+.day{padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;margin-bottom:14px}
+.day label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.day p{color:var(--soft);font-size:15px;flex:1;min-width:200px}
+.day input{width:auto}
+.mark-row{flex-wrap:wrap}
+.seg.four{margin:0;width:100%;max-width:none}
+.seg.four button{font-size:14px}
+.seg.four [aria-pressed=true].Present{background:var(--good-bg);color:var(--good)}
+.seg.four [aria-pressed=true].Absent{background:var(--bad-bg);color:var(--bad)}
+.seg.four [aria-pressed=true].Sick,.seg.four [aria-pressed=true].Permit{background:var(--warn-bg);color:var(--warn)}
+.savebar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:1;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:10px 10px 10px 16px;margin-top:14px}
+.savebar p{flex:1;font-weight:600;font-size:15px}
+
+/* ---- score sheet and class list ---- */
+.sheetwrap{overflow-x:auto}
+.grid{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.grid th,.grid td{padding:5px 8px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
+.grid thead th{border-top:0;font-size:14px;font-weight:600;color:var(--soft);padding:12px 8px}
+.grid .n{width:40px;color:var(--soft);padding-left:14px}
+.grid .who{text-align:left;font-weight:600;position:sticky;left:0;background:var(--card);max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.grid input{width:76px;height:44px;text-align:center;padding:0 4px;border-color:#c4c4cc;margin:0 auto;display:block}
+.grid input:focus{border-color:var(--tint);outline:2px solid var(--tint);outline-offset:0}
+.grid input.wrong{border-color:var(--bad);background:var(--bad-bg)}
+.grid .calc{font-weight:600}
+.people td,.people th{height:48px}
+.people .who button{font-weight:600;min-height:44px;color:var(--tint);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.sorter{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;margin:0 4px 14px}
+.sorter select{width:auto;height:44px}
+.ticks .row{flex-wrap:wrap;gap:4px 14px}
+.ticks .row-text{flex:1 0 100%}
+.tick{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.tick input{width:22px;height:22px;padding:0;accent-color:var(--tint)}
+.login-row{flex-wrap:wrap}
+.acts{display:flex;gap:16px;width:100%;padding-left:38px}
+
+/* ---- XP ---- */
+.reasons{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.reasons button{min-height:46px;padding:0 14px;border-radius:var(--r-btn);background:var(--card);font-weight:600}
+.reasons button span{color:var(--soft);font-weight:500}
+.reasons [aria-pressed=true],.reasons [aria-pressed=true] span{background:var(--tint);color:#fff}
+.reasons .new{background:none;color:var(--tint)}
+.give{display:flex;align-items:center;gap:6px;flex:none}
+.round{min-width:46px;height:46px;border-radius:var(--r-btn);background:var(--fill);font-weight:700;text-align:center}
+.round.plus{background:var(--tint-soft);color:var(--tint);min-width:60px}
+.round:disabled{opacity:.35;cursor:default}
+.round:not(:disabled):active{opacity:.6}
+.times{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---- lessons ---- */
+.chapter{margin-top:30px}
+.chapter .group{margin-top:18px}
+.chapter .group h2{font-size:17px}
+.chapter input{font-weight:600;font-size:19px;height:50px}
+
+/* ---- login slips ---- */
+.slips{display:grid;gap:10px;margin-top:14px}
+.slip{background:#fff;border:1px solid #8a8a93;border-radius:10px;padding:14px 16px;break-inside:avoid;display:grid;gap:2px}
+.slip>span,.slip small{color:var(--soft)}
+.slip dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0}
+.slip dt{color:var(--soft)}
+.slip dd{font-weight:700;overflow-wrap:anywhere}
+#print{display:none}
+@media print{
+  body{background:#fff;font-size:12px}
+  #app,dialog,#toast,.defs{display:none!important}
+  #print{display:block}
+  #print .slips{grid-template-columns:1fr 1fr;gap:8px;margin:0}
+}
+
+@media (max-width:819px){
+  .tabs .later{display:none}
+  .tabs a{position:relative}
+  .tabs em{position:absolute;top:5px;left:calc(50% + 6px)}
+  .mail:not(.open) .mail-view,.mail.open .mail-list{display:none}
+  .teach:has(.mail.open) .head{display:none}
+}
+@media (min-width:820px){
+  .only-phone{display:none!important}
+  .tabs a span{flex:1}
+  .teach #screen{max-width:1240px}
+  .mail{display:grid;grid-template-columns:320px 1fr;gap:28px;align-items:start}
+  .mail-list{position:sticky;top:24px}
+  .mail-list .seg{margin-bottom:14px}
+  #list{max-height:calc(100vh - 210px);overflow:auto;border-radius:var(--r-card)}
+  .mail-list .card{margin-top:0}
+  .judge,.savebar{bottom:20px}
+  #toast{bottom:112px}
+  .judge .btn{flex:none;padding:0 22px}
+  .judge{align-items:center}
+  .judge label{display:flex;align-items:center;gap:10px}
+  .side{display:grid;grid-template-columns:1fr 280px;gap:0 32px;align-items:start}
+  .side .group{margin-top:0}
+  .mark-row{flex-wrap:nowrap}
+  .seg.four{width:340px;flex:none}
+  .seg.four button:hover{background:#f7f7fa}
+  .ticks .row{flex-wrap:nowrap}.ticks .row-text{flex:1}
+  .teach .seg{margin-bottom:0}
+  .mail .seg{margin-bottom:14px}
+  .chapter .columns .group{margin-top:18px}
+  .inline.name{max-width:520px}
+  .people tbody tr:hover td,.people tbody tr:hover th{background:#f7f7fa}
+}

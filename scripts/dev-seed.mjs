@@ -10,12 +10,15 @@ const STUDENT_PASSWORD = 'test-student';
 // A plain 320x420 picture, so "your photos" has something to show.
 const PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAKCAIAAAAGpYjXAAAAFElEQVR4nGP8//8/AwMDEwMDw+ABAJgHAxMrJwgHAAAAAElFTkSuQmCC';
 
+// A made-up page of handwriting, so the teacher has something to look at.
+const picture = (n) => new TextEncoder().encode(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#fdfbf3"/>${Array.from({ length: 17 }, (_, i) => `<path d="M60 ${170 + i * 58}H840" stroke="#b9cbe6"/>`).join('')}<g font-family="Segoe Print, cursive" fill="#26324d"><text x="70" y="110" font-size="40">Pretend work, page ${(n % 10) + 1}</text>${['Last holiday I went to the beach', 'with my family. We left early in', 'the morning and arrived at nine.', 'I swam with my little sister and', 'we built a big sand castle.', 'After lunch it rained, so we sat', 'in a small shop and drank tea.', 'It was a short trip, but I was', 'very happy that day.'].map((l, i) => `<text x="70" y="${215 + i * 58}" font-size="34">${l}</text>`).join('')}</g></svg>`);
+
 // The same "random" numbers on every start, so screens can be compared.
 let n = 7;
 const dice = (min, max) => { n = (n * 1103515245 + 12345) % 2147483648; return min + Math.floor((n / 2147483648) * (max - min + 1)); };
 const daysAgo = (d) => new Date(Date.now() + 7 * 3600e3 - d * 864e5).toISOString().slice(0, 10);
 
-export async function seed({ db, act, seedTeacher, createClassAccounts, studentChangePassword }) {
+export async function seed({ db, act, storage, seedTeacher, createClassAccounts, studentChangePassword }) {
   await seedTeacher(db, TEACHER.username, TEACHER.password);
   const t = (action, p) => act(action, { ...TEACHER, ...p });
   await db.run([
@@ -67,12 +70,26 @@ export async function seed({ db, act, seedTeacher, createClassAccounts, studentC
     for (const c of ['XE1', 'XIF7']) await db.run([{ sql: 'INSERT INTO vocabulary (student_id, english, meaning, type, added_at) SELECT id, ?, ?, ?, ? FROM students WHERE class_id = ? AND student_no = 7', args: [en, id, type, daysAgo(2), c] }]);
   await t('setAnnouncement', { title: 'Bring your dictionary', body: 'We will use it in the next meeting. A phone dictionary is fine.', type: 'info', audience: 'both' });
 
+  // Work waiting to be checked, from both grades.
+  const handIn = async (className, no, taskKey, n, back) => {
+    const [s] = await db.query('SELECT id FROM students WHERE class_id = ? AND student_no = ?', [className, no]);
+    for (let i = 0; i < n; i++) {
+      const key = `seed_${className}_${no}_${taskKey}_${i}`;
+      await storage.put(key, picture(no * 10 + i));
+      await db.run([{ sql: 'INSERT INTO submissions (student_id, task_key, photo_key, mime_type, status, submitted_at) VALUES (?,?,?,?,?,?)', args: [s.id, taskKey, key, 'image/svg+xml', 'pending', daysAgo(back) + ' 09:' + (10 + no)] }]);
+    }
+    await db.run([{ sql: 'INSERT INTO task_status (student_id, task_key, done) VALUES (?,?,1) ON CONFLICT(student_id, task_key) DO UPDATE SET done = 1', args: [s.id, taskKey] },
+      { sql: `UPDATE chapter_scores SET task${taskKey[3]} = NULL WHERE student_id = ? AND chapter = ?`, args: [s.id, String(Number(taskKey[1]) + 3)] }]);
+  };
+  for (const [c, no, key, n, back] of [['XE1', 1, 'C2T1', 2, 3], ['XE1', 3, 'C2T1', 1, 3], ['XE1', 12, 'C2T2', 3, 1], ['XE1', 20, 'C2T1', 1, 0], ['XIF7', 2, 'C2T1', 2, 2], ['XIF7', 15, 'C2T2', 1, 0]]) await handIn(c, no, key, n, back);
+  await t('addStrike', { className: 'XE1', studentNo: 3, reason: 'Phone in class' });
+
   const fresh = passwords.get('XE1-08');
-  return [
+  return { teacher: { ...TEACHER, label: 'Enter as the teacher', about: 'With pretend classes' }, students: [
     { label: 'Raka, Grade 10', about: 'In the middle of chapter 2', username: 'XE1-07', password: STUDENT_PASSWORD },
     { label: 'Raka, Grade 11', about: 'The same, with the teal colour', username: 'XIF7-07', password: STUDENT_PASSWORD },
     { label: 'Gita, first day', about: 'Must make a password. Has no scores yet', username: 'XE1-08', password: fresh },
-  ];
+  ] };
 }
 
 const passwords = new Map();
