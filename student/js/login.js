@@ -14,10 +14,10 @@ export function explain(res) {
 const pw = (id, label, kind) => `<label>${label}<span class="pw"><input id="${id}" type="password" autocomplete="${kind}" autocapitalize="none" maxlength="64" required><button type="button" data-show="${id}" aria-label="Show ${label.toLowerCase()}">Show</button></span></label>`;
 
 export function showLogin(root, entered) {
-  root.innerHTML = `<main class="login"><img class="logo" src="../logo.jpg" alt="" width="72" height="72"><h1>English Quest</h1><p>Use the username and password your teacher gave you.</p>
+  root.innerHTML = `<main class="login"><img class="logo" src="../logo.jpg" alt="" width="72" height="72"><h1>English Quest</h1><p>Use the username and password your teacher gave you.</p><div id="pretend"></div>
     <form class="card add"><label>Username<input id="user" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="Like XE1-07" required></label>
     ${pw('pass', 'Password', 'current-password')}<p class="error" role="alert"></p><button class="btn">Log in</button></form>
-    <p class="note">Forgot your password? Ask your teacher for a new one.</p><div id="pretend"></div></main>`;
+    <p class="note">Forgot your password? Ask your teacher for a new one.</p></main>`;
   const form = $('form', root), error = $('.error', root);
   showButtons(root);
 
@@ -75,7 +75,7 @@ export function checkNew(a, b, old) {
 async function pretendStudents(box, enter) {
   try {
     const list = await (await fetch('/test-students.json')).json();
-    box.innerHTML = `<section class="group"><h2>Test copy: enter as a pretend student</h2><div class="card">${list.map((s, i) => `<button type="button" class="row" data-i="${i}"><span class="row-text"><b>${esc(s.label)}</b><small>${esc(s.about)}</small></span></button>`).join('')}</div></section>`;
+    box.innerHTML = `<section class="group"><h2>Test copy: tap a name to enter</h2><div class="card">${list.map((s, i) => `<button type="button" class="row" data-i="${i}"><span class="row-text"><b>${esc(s.label)}</b><small>${esc(s.about)}</small></span></button>`).join('')}</div></section>`;
     box.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) enter(list[b.dataset.i].username, list[b.dataset.i].password); });
   } catch { /* served without the test server */ }
 }
