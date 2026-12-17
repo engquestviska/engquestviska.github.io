@@ -1,0 +1,10 @@
+{
+  "name": "English Quest",
+  "short_name": "EngQuest",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "icons": [{ "src": "../logo.jpg", "sizes": "1024x1024", "type": "image/jpeg" }]
+}

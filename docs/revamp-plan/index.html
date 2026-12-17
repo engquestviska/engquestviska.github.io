@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EngQuest remake: the plan</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Mockup only. Design Read: student tool for teenagers on phones, dials ENERGY 2 / RHYTHM 2 / MOTION 1. */
+*{box-sizing:border-box;margin:0}
+body{font:500 17px/1.55 Figtree,system-ui,sans-serif;color:#17181c;background:#fff}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.intro{padding:56px 0 28px}
+h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.08;letter-spacing:-.02em;max-width:17ch}
+.intro p{margin-top:14px;max-width:58ch;font-size:1.1rem}
+h2{font-size:1.7rem;line-height:1.2;letter-spacing:-.01em}
+.part{padding:44px 0}
+.part>p{max-width:62ch;margin-top:8px}
+.seg{display:inline-flex;border:1px solid #8b8f99;border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;color:#17181c;padding:0 16px;min-height:44px;font-weight:600}
+.seg button+button{border-left:1px solid #8b8f99}
+.seg button[aria-pressed=true]{background:#17181c;color:#fff}
+.seg button:focus-visible{outline-offset:-4px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0 26px}
+.lookseg{display:none}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.phone h3{font-size:1.2rem}
+.phone>p{min-height:5em;font-size:.98rem;margin:4px 0 14px}
+.device{width:100%;max-width:352px;height:690px;margin:0 auto;border:9px solid #17181c;border-radius:38px;overflow:hidden;background:#17181c}
+.laptop{height:540px;border:10px solid #17181c;border-radius:16px;overflow:hidden;background:#17181c}
+
+/* ---------- mock app, shared skeleton ---------- */
+.eq{container-type:inline-size;height:100%;--ac:#1d4ed8;--acd:#1e40af;--acs:#dbeafe}
+[data-grade="11"] .eq{--ac:#0f766e;--acd:#115e59;--acs:#ccfbf1}
+.app{height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);line-height:1.4}
+.app main{flex:1;overflow:auto;padding-bottom:22px;scrollbar-width:none}
+.app h4,.app h5{line-height:1.15}
+.app .go{border:0;min-height:48px;padding:0 20px;font-weight:700;font-size:1rem;white-space:nowrap}
+.app .text{background:none;border:0;color:var(--link);font-weight:700;min-height:44px;padding:0}
+.app nav{display:flex;background:var(--navbg);border-top:1px solid var(--line)}
+.app nav .brand{display:none}
+.app nav button{flex:1;border:0;background:none;color:var(--mut);font-size:.78rem;font-weight:700;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.app nav svg{width:23px;height:23px;fill:currentColor}
+.app nav button[aria-current=page]{color:var(--link)}
+.app .row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);width:100%;text-align:left}
+.app .row:first-of-type{border-top:0}
+.app .row>div{flex:1;min-width:0}
+.app .row small{display:block;color:var(--mut);font-size:.88rem}
+.app .row b{font-weight:700}
+.app .val{font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.app .st{font-size:.85rem;font-weight:700;padding:4px 9px;border-radius:6px;background:#dcfce7;color:#166534;white-space:nowrap}
+.app .st.todo{background:#fef3c7;color:#854d0e}
+.app .st.wait{background:#e5e7eb;color:#374151}
+.app .box{margin:16px 16px 0;padding:6px 18px}
+.app .box h5{padding:12px 0 4px;font-size:1.05rem}
+.app .nums{display:flex}
+.app .nums div{flex:1}
+.app .nums b{display:block;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.app .nums span{font-size:.86rem;color:var(--mut)}
+.app .page{padding:24px 20px 6px}
+.app .page h4{font-size:1.7rem}
+.app .page p{color:var(--mut);margin-top:4px}
+.app .final{display:flex;align-items:baseline;gap:12px;padding:14px 0}
+.app .final b{font-size:3.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.app .login{padding:56px 24px;display:grid;gap:14px;max-width:400px;margin:0 auto}
+.app .login h4{font-size:2rem}
+.app .login label{display:grid;gap:6px;font-weight:700}
+.app .login input{font:inherit;font-weight:500;height:50px;padding:0 14px;border:1.5px solid #767b87;border-radius:var(--r);background:#fff;color:#17181c;width:100%}
+.app .login p{color:var(--mut)}
+.app .score{width:74px;height:44px;font:inherit;font-weight:700;text-align:center;border:1.5px solid #767b87;border-radius:var(--r);background:#fff;color:#17181c}
+
+/* ---------- Look A ---------- */
+.A{--bg:#eef2fb;--ink:#14203a;--mut:#4b5670;--line:#dfe5f2;--navbg:#fff;--link:var(--ac);--r:14px;font-family:Nunito,sans-serif;font-weight:600}
+.A .go{background:#ffb81c;color:#2a1c00;border-radius:14px;font-weight:900}
+.A .top{background:var(--ac);color:#fff;padding:26px 20px 70px}
+.A .top h4{font-size:1.75rem;font-weight:900}
+.A .next{margin:-48px 16px 0;background:#fff;border-radius:22px;padding:20px;box-shadow:0 10px 24px rgba(20,32,58,.14)}
+.A .next h4{font-size:1.45rem;font-weight:900;margin:2px 0 4px}
+.A .next .go{width:100%;margin-top:16px}
+.A .box,.A .nums{background:#fff;border-radius:18px}
+.A .nums{margin:16px 16px 0;padding:16px 4px}
+.A .nums div{text-align:center}
+.A .nums div+div{border-left:1px solid var(--line)}
+.A .nums b,.A .final b{font-weight:900;color:var(--ac)}
+.A .page{background:var(--ac);color:#fff;padding-bottom:20px}
+.A .page p{color:#fff}
+.A h4,.A h5{font-weight:900}
+
+/* ---------- Look B ---------- */
+.B{--bg:#f3f3f5;--ink:#1a1b1f;--mut:#5c5f68;--line:#e3e4e8;--navbg:#fbfbfc;--link:var(--ac);--r:10px;font-family:Figtree,system-ui,sans-serif}
+.B .go{background:var(--ac);color:#fff;border-radius:11px}
+.B .top{padding:30px 20px 14px}
+.B .top h4{font-size:1.9rem;letter-spacing:-.02em}
+.B .top p{color:var(--mut)}
+.B .next{margin:4px 16px 0;background:#fff;border-radius:14px;padding:18px}
+.B .next h4{font-size:1.3rem;margin:2px 0 4px}
+.B .next .go{margin-top:14px;width:100%}
+.B .next>p:first-child{color:var(--ac);font-weight:700}
+.B .box{background:#fff;border-radius:14px}
+.B .nums{margin:24px 20px 10px;gap:8px}
+.B .nums b{font-size:1.9rem;font-weight:600;letter-spacing:-.02em}
+.B .final b{font-weight:600;letter-spacing:-.03em}
+
+/* ---------- Look C ---------- */
+.C{--bg:#f4f1e8;--ink:#15140f;--mut:#555247;--line:#15140f;--navbg:#f4f1e8;--link:var(--ac);--r:4px;font-family:'Bricolage Grotesque',sans-serif}
+.C .go{background:var(--ink);color:#fff;border-radius:4px}
+.C .top{display:flex;justify-content:space-between;align-items:baseline;margin:0 20px;padding:20px 0 10px;border-bottom:2px solid var(--ink)}
+.C .top h4{font-size:1.1rem}
+.C .next{padding:22px 20px 8px}
+.C .next h4{font-size:2.9rem;font-weight:800;line-height:.98;letter-spacing:-.035em;margin:4px 0 10px}
+.C .next .go{margin-top:16px}
+.C .nums{margin:20px 20px 4px;display:grid;grid-template-columns:142px 1fr;gap:8px 18px;align-items:center}
+.C .nums div:nth-child(2){align-self:end}.C .nums div:nth-child(3){align-self:start}
+.C .nums div:first-child{grid-row:1/3;width:142px;height:142px;border-radius:50%;background:var(--ac);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.C .nums div:first-child b{font-size:3.2rem;font-weight:800;line-height:.95}
+.C .nums div:first-child span{color:#fff}
+.C .box{padding:6px 0;margin:16px 20px 0;border-top:2px solid var(--ink)}
+.C .row{border-top-color:#c9c4b4}
+.C .page{margin:0 20px;padding:24px 0 12px}
+.C .page h4{font-size:2.6rem;font-weight:800;letter-spacing:-.035em}
+.C .final b{font-size:5rem;font-weight:800;color:var(--ac);letter-spacing:-.04em}
+
+/* ---------- laptop width ---------- */
+@container (min-width:700px){
+ .app{flex-direction:row-reverse}
+ .app nav{flex-direction:column;width:210px;border-top:0;border-right:1px solid var(--line);padding:22px 12px;gap:4px}
+ .app nav .brand{display:block;font-weight:800;font-size:1.25rem;padding:0 12px 18px}
+ .app nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;font-size:1rem;border-radius:var(--r)}
+ .app nav button[aria-current=page]{background:var(--acs);color:var(--acd)}
+ .app .home{display:grid;grid-template-columns:1.35fr 1fr;gap:0 4px;align-content:start;align-items:start}
+ .app .home .top{grid-column:1/-1}
+ .app .home .next{grid-row:2/4}
+ .app .home .go{width:auto}
+ .app .home .nums{margin-top:16px}
+ .app .page,.app .box{padding-left:28px;padding-right:28px}
+ .A .home .nums{margin-left:8px}
+ .A .home .box{margin-left:8px}
+ .A .home .nums,.A .home .box{position:relative}
+ .A .home .nums{margin-top:-48px}
+ .B .home .next{margin-top:8px;padding:26px}
+ .B .home .box{margin-left:8px}
+ .C .page,.C .box{padding-left:0;padding-right:0;margin-left:36px;margin-right:36px}
+ .C .home .box{margin-left:0}
+ .C .home .next{padding:30px 36px}.C .home .top{margin:0 36px}
+ .C .home .next h4{font-size:3.9rem;text-wrap:balance}
+ .C nav{border-right-width:2px}
+}
+
+/* ---------- rest of the plan ---------- */
+.today{display:grid;grid-template-columns:250px 1fr;gap:40px;align-items:start;margin-top:22px}
+.today img{width:100%;border:1px solid #8b8f99;border-radius:18px;display:block}
+.today ul{padding-left:1.1em;display:grid;gap:12px;max-width:60ch}
+table{border-collapse:collapse;width:100%;margin-top:20px}
+th,td{text-align:left;vertical-align:top;padding:14px 18px 14px 0;border-top:1px solid #d5d7dc}
+thead th{border-top:0;border-bottom:2px solid #17181c;padding-bottom:8px}
+tbody th{font-weight:700;white-space:nowrap}
+.alt{background:#f5f5f3}
+.plain{padding-left:1.1em;display:grid;gap:10px;margin-top:16px;max-width:66ch}
+.ask{background:#17181c;color:#fff;padding:48px 0}
+.ask p{max-width:56ch;margin-top:8px}
+@media(max-width:960px){
+ .lookseg{display:inline-flex}.phones{display:block}.phone{display:none}.phone.on{display:block}.phone>p{min-height:0}
+ #laptop{display:none}
+}
+@media(max-width:640px){
+ .wrap{padding:0 18px}.intro{padding-top:36px}
+ .today{grid-template-columns:1fr}.today img{max-width:240px}
+ table,tbody,tr,th,td{display:block}thead{display:none}
+ tr{border-top:1px solid #d5d7dc;padding:14px 0}th,td{border:0;padding:2px 0}
+ td[data-l]::before{content:attr(data-l) ": ";font-weight:700}
+}
+</style>
+</head>
+<body data-grade="10">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2.5 11H5v9h5.5v-6h3v6H19v-9h2.500z"/></symbol>
+ <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M5 3h14v18H5zm2.600 6.200 2.100 2.100 4.900-4.900-1.400-1.400-3.500 3.500-.7-.7zM8 14v2h8v-2z" fill-rule="evenodd"/></symbol>
+ <symbol id="i-scores" viewBox="0 0 24 24"><path d="M3 13h4.500v8H3zM9.750 3h4.500v18h-4.500zM16.500 8.500H21V21h-4.500z"/></symbol>
+ <symbol id="i-learn" viewBox="0 0 24 24"><path d="M2 5c4-1.500 7-1 9.200 1v14C9 18.300 6 18 2 19zM22 5c-4-1.500-7-1-9.200 1v14c2.200-1.700 5.200-2 9.200-1z"/></symbol>
+ <symbol id="i-me" viewBox="0 0 24 24"><path d="M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zm-9 9c.5-5 4-7.500 9-7.500s8.500 2.500 9 7.500z"/></symbol>
+</svg>
+
+<header class="wrap intro">
+ <h1>EngQuest remake: what you will get</h1>
+ <p>One question for you today: which look do you want? Everything below is a picture you can tap, not the real site. Names and scores are made up.</p>
+</header>
+
+<section class="wrap part" style="padding-top:8px">
+ <h2>1. Pick a look</h2>
+ <p>Same screens, three styles. Tap the buttons inside each phone and try to send a task.</p>
+ <div class="bar">
+  <div class="seg lookseg" role="group" aria-label="Look"><button data-show="A" aria-pressed="true">Look A</button><button data-show="B" aria-pressed="false">Look B</button><button data-show="C" aria-pressed="false">Look C</button></div>
+  <div class="seg" role="group" aria-label="Grade colour"><button data-g="10" aria-pressed="true">Grade 10 blue</button><button data-g="11" aria-pressed="false">Grade 11 teal</button></div>
+  <div class="seg" role="group" aria-label="Screen"><button data-jump="home" aria-pressed="true">Inside</button><button data-jump="login" aria-pressed="false">Login screen</button></div>
+ </div>
+ <div class="phones">
+  <article class="phone on" data-l="A"><h3>Look A: Friendly</h3><p>Strong colour on top, round letters, one yellow button that says what to do. Closest to your student app.</p><div class="device"><div class="eq" data-look="A"></div></div></article>
+  <article class="phone" data-l="B"><h3>Look B: Clean</h3><p>Quiet and tidy, like an app on a Mac or iPhone. Colour appears only where you tap.</p><div class="device"><div class="eq" data-look="B"></div></div></article>
+  <article class="phone" data-l="C"><h3>Look C: Bold</h3><p>Big words on warm paper, with the score in a coloured circle. Closest to your Chronicle.</p><div class="device"><div class="eq" data-look="C"></div></div></article>
+ </div>
+</section>
+
+<section class="wrap part" id="laptop">
+ <h2>2. The same thing on a laptop</h2>
+ <p>The teacher website gets the same look. Yours opens on the work waiting to be checked.</p>
+ <div class="bar">
+  <div class="seg" role="group" aria-label="Laptop look"><button data-ll="A" aria-pressed="true">Look A</button><button data-ll="B" aria-pressed="false">Look B</button><button data-ll="C" aria-pressed="false">Look C</button></div>
+  <div class="seg" role="group" aria-label="Who"><button data-who="student" aria-pressed="true">Student</button><button data-who="teacher" aria-pressed="false">You, the teacher</button></div>
+ </div>
+ <div class="laptop"><div class="eq" id="lap" data-look="A"></div></div>
+</section>
+
+<section class="alt"><div class="wrap part">
+ <h2>3. Why today's site looks like a beginner made it</h2>
+ <div class="today">
+  <img src="today.jpg" alt="Today's Grade 10 home page, asking for a class and name with a button called Confirm Profile" width="250">
+  <ul>
+   <li><b>Three kinds of letters on one screen.</b> Real websites use one family everywhere. Yours will too.</li>
+   <li><b>Every page asks "who are you?" in a different way.</b> New: log in once with a username and password, then never again on that phone.</li>
+   <li><b>Home has about ten blocks</b>, and the next task sits under two banners. New: the next task is the first thing they see.</li>
+   <li><b>13 menu items.</b> New: 5 buttons, always in the same place.</li>
+   <li><b>English and Indonesian mixed on one page.</b> New: short, easy English everywhere.</li>
+  </ul>
+ </div>
+</div></section>
+
+<section class="wrap part">
+ <h2>4. 13 pages become 5</h2>
+ <p>Nothing your students use is lost. It moves to a place that makes sense.</p>
+ <table>
+  <thead><tr><th>New button</th><th>What the student does there</th><th>Old pages inside it</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">Home</th><td>Sees the next task and what is new</td><td data-l="Old pages">Homepage, announcements</td></tr>
+   <tr><th scope="row">Tasks</th><td>Reads the instructions, sends the photo, sees if it is done</td><td data-l="Old pages">Assignments, Submission, Task Status</td></tr>
+   <tr><th scope="row">Scores</th><td>Sees every chapter and the final score</td><td data-l="Old pages">Scores, My Statistics</td></tr>
+   <tr><th scope="row">Learn</th><td>Opens materials and saves new words</td><td data-l="Old pages">Materials, Reading, My Vocabulary</td></tr>
+   <tr><th scope="row">Me</th><td>Level, attendance, strikes, log out</td><td data-l="Old pages">Level / XP, Attendance, My Strikes</td></tr>
+  </tbody>
+ </table>
+ <p>I would remove the Student List page. Once students have accounts, they should not see each other's data.</p>
+</section>
+
+<section class="alt"><div class="wrap part">
+ <h2>5. What happens, step by step</h2>
+ <p>I stop after every step. You open it, try it, and say "good" or "bad". The times are my working time and are rough.</p>
+ <table>
+  <thead><tr><th>Step</th><th>What I do</th><th>What you will see</th><th>Time</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">1. Look</th><td>You pick A, B or C</td><td data-l="You see">This page</td><td data-l="Time">Today</td></tr>
+   <tr><th scope="row">2. Student website</th><td>Remake login and all 5 screens, for phone and laptop</td><td data-l="You see">A full test website you can use as a pretend student</td><td data-l="Time">1 to 2 hours</td></tr>
+   <tr><th scope="row">3. Teacher website</th><td>Remake your pages in the same look, starting with checking work, attendance, scores and XP</td><td data-l="You see">A test teacher website with pretend classes</td><td data-l="Time">1 to 2 hours</td></tr>
+   <tr><th scope="row">4. Student app</th><td>Give the Android app the same 5 buttons and look</td><td data-l="You see">An app file to install on your phone</td><td data-l="Time">1 to 2 hours</td></tr>
+   <tr><th scope="row">5. Teacher app</th><td>Same look, still only your 5 screens</td><td data-l="You see">An app file to install on your phone</td><td data-l="Time">About 1 hour</td></tr>
+   <tr><th scope="row">6. Go live</th><td>Save a copy of all data, then switch to the new version for Semester 2</td><td data-l="You see">The real website and apps change</td><td data-l="Time">Only on the day you say yes</td></tr>
+  </tbody>
+ </table>
+</div></section>
+
+<section class="wrap part">
+ <h2>6. What stays safe</h2>
+ <ul class="plain">
+  <li>The website your students use now does not change until step 6.</li>
+  <li>Semester 1 scores and Chronicle stay as they are. Chronicle will not appear at the start of Semester 2.</li>
+  <li>The student accounts already started for Semester 2 get reused. Only the screens are new.</li>
+  <li>Pages you said you never use, like Flashcards, go away. Vocabulary stays so you can still read their words.</li>
+ </ul>
+</section>
+
+<section class="ask"><div class="wrap">
+ <h2>Your turn</h2>
+ <p>Tell me A, B or C in the chat. You can mix them too, like "A, but with the big words from C".</p>
+</div></section>
+
+<script>
+const tabs=[['home','Home'],['tasks','Tasks'],['scores','Scores'],['learn','Learn'],['me','Me']];
+const row=(b,s,r='')=>`<div class="row"><div><b>${b}</b>${s?`<small>${s}</small>`:''}</div>${r}</div>`;
+const st=(t,c='')=>`<span class="st ${c}">${t}</span>`, val=v=>`<span class="val">${v}</span>`;
+const page=(h,p)=>`<div class="page"><h4>${h}</h4><p>${p}</p></div>`;
+const cls=()=>document.body.dataset.grade==='11'?'XI F-7':'X E-1';
+const S={
+ home:s=>`<div class="home"><div class="top"><h4>Hi, Raka</h4><p>${cls()}, number 7</p></div>
+  <section class="next"><p>${s.sent?'Nothing left to do':'Do this next'}</p><h4>${s.sent?'You are done for now':'Chapter 4, Task 2'}</h4><p>${s.sent?'Task 2 is sent. Your teacher will check it.':'Read the instructions, then send a photo of your work.'}</p><button class="go" data-to="tasks">${s.sent?'See my tasks':'Open this task'}</button></section>
+  <section class="nums"><div><b>87</b><span>Score now</span></div><div><b>${s.sent?2:1} of 3</b><span>Tasks sent</span></div><div><b>96%</b><span>Attendance</span></div></section>
+  <section class="box"><h5>What is new</h5>${row('Task 1 was checked','Your score is 90')}${row('New material','Chapter 4 slides')}</section></div>`,
+ tasks:s=>page('Tasks','Chapter 4')+`<section class="box">${row('Task 1','Score 90',st('Done'))}
+  ${row('Task 2',s.sent?'Waiting for your teacher':'Photo of your written work',s.sent?st('Sent','wait'):st('To do','todo'))}
+  ${s.sent?'<button class="text" data-undo>Take it back</button>':'<button class="go" data-send style="width:100%;margin-bottom:14px">Send a photo</button>'}
+  ${row('Task 3','Your teacher has not opened this yet',st('Not open','wait'))}</section>`,
+ scores:()=>page('Scores','Semester 2')+`<section class="box"><div class="final"><b>87</b><span>Your score now</span></div>${row('Chapter 4','3 tasks, formative, summative',val(87))}${row('Chapter 5','Not started',val('-'))}${row('Chapter 6','Not started',val('-'))}${row('Final exam','Not started',val('-'))}</section>`,
+ learn:()=>page('Learn','Materials and your own words')+`<section class="box"><h5>Chapter 4</h5>${row('Slides','Lesson 1 and 2')}${row('Reading','One story')}</section><section class="box"><h5>My words</h5>${row('journey','perjalanan')}${row('brave','berani')}</section>`,
+ me:()=>page('Raka',cls()+', number 7')+`<section class="box">${row('Level 10','33 of 55 points to level 11')}${row('Attendance','25 of 26 meetings',val('96%'))}${row('Strikes','You are fine',val(0))}<button class="text" data-to="login">Log out</button></section>`,
+ login:()=>`<form class="login"><h4>English Quest</h4><p>Use the username and password on your slip.</p><label>Username<input autocomplete="off" placeholder="On your slip"></label><label>Password<input type="password" autocomplete="off"></label><button class="go">Log in</button><p>Forgot it? Ask your teacher for a new one.</p></form>`,
+ teacher:s=>page('Check work',s.ok?'1 photo is waiting':'2 photos are waiting')+`<section class="box">${s.ok?row('Raka, X E-1','Chapter 4, Task 2. Score saved: '+s.ok,'<button class="text" data-unok>Undo</button>'):row('Raka, X E-1','Chapter 4, Task 2',`<input class="score" inputmode="numeric" aria-label="Score for Raka" value="90"><button class="go" data-ok>Save score</button>`)}${row('Sinta, X E-3','Chapter 4, Task 1',st('Next','wait'))}</section><section class="box"><h5>Today's classes</h5>${row('X E-1','Attendance not taken yet',st('To do','todo'))}${row('X E-3','34 of 36 present',st('Done'))}</section>`
+};
+const tNav=['Check work','Attendance','Scores','XP','Classes'];
+function mount(el,start='home'){
+ const s={p:start,sent:false,ok:0};
+ const draw=focus=>{
+  const L=el.dataset.look, t=s.p==='teacher', lg=s.p==='login';
+  const nav=lg?'':t?`<nav aria-label="Teacher menu, picture only"><span class="brand">English Quest</span>${tNav.map((n,i)=>`<button ${i?'disabled style="cursor:default"':'aria-current="page"'}>${n}</button>`).join('')}</nav>`
+   :`<nav aria-label="Menu"><span class="brand">English Quest</span>${tabs.map(([k,n])=>`<button data-to="${k}" ${s.p===k?'aria-current="page"':''}><svg aria-hidden="true"><use href="#i-${k}"/></svg>${n}</button>`).join('')}</nav>`;
+  el.innerHTML=`<div class="app ${L}"><main>${S[s.p](s)}</main>${nav}</div>`;
+  if(focus){const b=el.querySelector(focus); if(b) b.focus({preventScroll:true});}
+ };
+ el.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.to){s.p=b.dataset.to;draw(`nav [data-to="${s.p}"]`)}
+  else if('send' in b.dataset){s.sent=true;draw('[data-undo]')}
+  else if('undo' in b.dataset){s.sent=false;draw('[data-send]')}
+  else if('ok' in b.dataset){s.ok=Math.min(100,Math.max(0,parseInt(el.querySelector('.score').value)||0))||'0';draw('[data-unok]')}
+  else if('unok' in b.dataset){s.ok=0;draw('[data-ok]')}});
+ el.addEventListener('submit',e=>{e.preventDefault();s.p='home';draw('nav [data-to=home]')});
+ draw(); return {go:p=>{s.p=p;draw()},draw};
+}
+const phones=[...document.querySelectorAll('.phone .eq')].map(e=>mount(e)), lapEl=document.getElementById('lap'), lap=mount(lapEl);
+const press=b=>b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{press(b);const d=b.dataset;
+ if(d.g){document.body.dataset.grade=d.g;phones.forEach(p=>p.draw());lap.draw()}
+ if(d.jump) phones.forEach(p=>p.go(d.jump));
+ if(d.ll){lapEl.dataset.look=d.ll;lap.draw()}
+ if(d.who) lap.go(d.who==='teacher'?'teacher':'home');
+ if(d.show) document.querySelectorAll('.phone').forEach(p=>p.classList.toggle('on',p.dataset.l===d.show));
+});
+</script>
+</body>
+</html>
