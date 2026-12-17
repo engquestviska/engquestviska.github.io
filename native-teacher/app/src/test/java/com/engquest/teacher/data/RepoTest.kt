@@ -127,7 +127,7 @@ class RepoTest {
     @Test
     fun `login-only reads carry the username and password`() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"ok":true}"""))
-        session.login("teacher", "170403")
+        session.login("teacher", "test-pass")
         server.takeRequest()
         server.enqueue(MockResponse().setBody("""{"submissions":[]}"""))
         server.enqueue(MockResponse().setBody("""{"students":[]}"""))
@@ -135,11 +135,12 @@ class RepoTest {
         repo.load("getTaskSubmissions", "XE1").take(2).toList()
         repo.load("getStudents", "XE1").take(2).toList()
 
-        val subs = server.takeRequest().requestUrl!!
+        val request = server.takeRequest()
+        val subs = request.requestUrl!!
         assertEquals("getTaskSubmissions", subs.queryParameter("action"))
         assertEquals("XE1", subs.queryParameter("className"))
-        assertEquals("teacher", subs.queryParameter("username"))
-        assertEquals("170403", subs.queryParameter("password"))
+        assertNull(subs.queryParameter("password")) // never in the web address
+        assertEquals("""{"username":"teacher","password":"test-pass"}""", request.body.readUtf8())
         val students = server.takeRequest().requestUrl!!
         assertEquals("getStudents", students.queryParameter("action"))
         assertNull(students.queryParameter("password"))
@@ -178,7 +179,7 @@ class RepoTest {
     fun `cache key ignores credentials`() {
         val key = Repo.cacheKey(
             "getTaskSubmissions", "XE1", "4",
-            mapOf("username" to "teacher", "password" to "170403", "className" to "XE1", "b" to "2", "a" to "1"),
+            mapOf("username" to "teacher", "password" to "test-pass", "className" to "XE1", "b" to "2", "a" to "1"),
         )
         assertEquals("getTaskSubmissions|XE1|4|a=1&b=2", key)
         assertEquals("getSubmissionPhoto|XE1||fileId=12", Repo.cacheKey("getSubmissionPhoto", "XE1", params = mapOf("fileId" to "12")))

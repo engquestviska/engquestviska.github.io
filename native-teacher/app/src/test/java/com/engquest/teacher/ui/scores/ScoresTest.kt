@@ -1,12 +1,11 @@
 package com.engquest.teacher.ui.scores
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import android.content.Context
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -160,9 +159,8 @@ class ScoresTest {
         compose.onNodeWithTag("col-Task 2").performClick()
         compose.onNodeWithTag("score-2").performClick()
         compose.onNodeWithTag("score-2").performTextReplacement("90")
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Log out").performClick()
-        compose.onNodeWithTag("confirmLogout").performClick()
+        // The phone loses its login while the box is still open, so closing the screen must queue nothing.
+        compose.runOnIdle { runBlocking { graph.logOut() } }
         waitFor("loginUser")
         compose.waitForIdle()
         Thread.sleep(500) // a save queued while the screen closed would land by now
@@ -282,9 +280,9 @@ class ScoresTest {
     @Test
     fun `chapter score weighs tasks 20, Formative 30, Summative 50`() {
         val cols = listOf("Task 1", "Task 2", "Task 3", "Formative", "Summative")
-        // Real XE1 #28, Chapter 1: tasks 100, Formative 89.75, Summative 0 (not taken).
-        val melvina = mapOf("Task 1" to "100", "Task 2" to "100", "Task 3" to "100", "Formative" to "89.75", "Summative" to "0")
-        assertEquals("46.9", chapterAverage(melvina, cols))
+        // Tasks 100, Formative 89.75, Summative 0 (not taken).
+        val one = mapOf("Task 1" to "100", "Task 2" to "100", "Task 3" to "100", "Formative" to "89.75", "Summative" to "0")
+        assertEquals("46.9", chapterAverage(one, cols))
         assertEquals("100", chapterAverage(cols.associateWith { "100" }, cols))
         assertEquals("", chapterAverage(cols.associateWith { "" }, cols))
     }

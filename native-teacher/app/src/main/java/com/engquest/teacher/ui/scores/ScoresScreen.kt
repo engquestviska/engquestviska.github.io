@@ -8,23 +8,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,15 +35,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -52,26 +58,24 @@ import androidx.compose.ui.unit.sp
 import com.engquest.teacher.AppGraph
 import com.engquest.teacher.domain.ClassInfo
 import com.engquest.teacher.domain.Core
-import com.engquest.teacher.ui.Bad
-import com.engquest.teacher.ui.BadSoft
-import com.engquest.teacher.ui.Ink
-import com.engquest.teacher.ui.Line
-import com.engquest.teacher.ui.Muted
-import com.engquest.teacher.ui.Warn
-import com.engquest.teacher.ui.attendance.Message
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.testTag
+import com.engquest.teacher.ui.Divider
+import com.engquest.teacher.ui.Loading
+import com.engquest.teacher.ui.Message
+import com.engquest.teacher.ui.Segment
+import com.engquest.teacher.ui.Segments
+import com.engquest.teacher.ui.home.listShape
+import com.engquest.teacher.ui.theme.Bad
+import com.engquest.teacher.ui.theme.BadSoft
 import com.engquest.teacher.ui.theme.Brand
+import com.engquest.teacher.ui.theme.Corner
+import com.engquest.teacher.ui.theme.Good
+import com.engquest.teacher.ui.theme.GoodSoft
+import com.engquest.teacher.ui.theme.Ink
+import com.engquest.teacher.ui.theme.Line
+import com.engquest.teacher.ui.theme.Muted
+import com.engquest.teacher.ui.theme.PageGrey
+import com.engquest.teacher.ui.theme.Warn
 import kotlinx.coroutines.delay
-
-private val Ok = Color(0xFF16A34A)
-private val TrackColor = Color(0xFFE2E8F0)
-private val BoxFill = Color(0xFFF8FAFC)
-private val OkSoft = Color(0xFFDCFCE7)
 
 /** The Scores tab: pick a chapter and a column, then type scores down the list. */
 @Composable
@@ -86,47 +90,18 @@ fun ScoresScreen(graph: AppGraph, classInfo: ClassInfo) {
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(keyboardOpen) { if (!keyboardOpen) focusManager.clearFocus() }
 
-    Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
-        ChapterChips(vm)
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Segments(SCORE_CHAPTERS.map { Segment(it.label, "chip-${it.id}") }, SCORE_CHAPTERS.indexOfFirst { it.id == vm.chapter }, Modifier.padding(bottom = 8.dp)) {
+            vm.chooseChapter(SCORE_CHAPTERS[it].id)
+        }
         when {
-            !vm.loaded && vm.loading -> Message("Loading scores…", null, null)
-            !vm.loaded -> Message(
-                "Could not load scores",
-                vm.error ?: "Please check the internet and try again.",
-                "Try again" to vm::start,
-            )
-            vm.students.isEmpty() -> Message("No students in ${classInfo.label}", "Pick another class from the top.", null)
-            vm.column == null -> Message("Nothing to enter here", "This tab has no score columns.", null)
+            !vm.loaded && vm.loading -> Loading("Loading scores")
+            !vm.loaded -> Message("Could not load the scores", vm.error ?: "Please check the internet and try again.", "Try again" to vm::start)
+            vm.students.isEmpty() -> Message("No students in ${classInfo.label}", "Pick another class at the top.", null)
+            vm.column == null -> Message("Nothing to type here", "This part has no score boxes.", null)
             else -> ScoresBody(vm)
         }
     }
-}
-
-@Composable
-private fun ChapterChips(vm: ScoresViewModel) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SCORE_CHAPTERS.forEach { c ->
-            val on = c.id == vm.chapter
-            Box(
-                Modifier
-                    .weight(1f)
-                    .background(if (on) Brand else Color.White, RoundedCornerShape(12.dp))
-                    .border(BorderStroke(1.5.dp, if (on) Brand else Line), RoundedCornerShape(12.dp))
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { vm.chooseChapter(c.id) })
-                    .padding(vertical = 9.dp)
-                    .testTag("chip-${c.id}"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(c.label, color = if (on) Color.White else Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, maxLines = 1)
-            }
-        }
-    }
-}
-
-private fun shortLabel(col: String): String = when (val l = Core.colLabel(col)) {
-    "Formative" -> "Form."
-    "Summative" -> "Summ."
-    else -> l
 }
 
 @Composable
@@ -135,39 +110,20 @@ private fun ColumnScope.ScoresBody(vm: ScoresViewModel) {
     val focus = LocalFocusManager.current
     val columns = vm.columns
     if (columns.size > 1) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp).background(TrackColor, RoundedCornerShape(12.dp)).padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            columns.forEach { col ->
-                val on = col == vm.column
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .background(if (on) Color.White else Color.Transparent, RoundedCornerShape(9.dp))
-                        .selectable(selected = on, role = Role.RadioButton, onClick = {
-                            focus.clearFocus()
-                            vm.chooseColumn(col)
-                        })
-                        .padding(vertical = 8.dp)
-                        .testTag("col-$col"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(shortLabel(col), color = if (on) Ink else Muted, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, maxLines = 1)
-                }
-            }
+        Segments(columns.map { Segment(Core.colLabel(it), "col-$it") }, columns.indexOf(vm.column), Modifier.padding(bottom = 10.dp)) {
+            focus.clearFocus()
+            vm.chooseColumn(columns[it])
         }
     }
-    Text(vm.heading, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).testTag("scHeading"))
     val status = vm.status
+    Text(vm.heading, color = Ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp).testTag("scHeading"))
     Text(
         status.text,
-        color = if (status.isError) Bad else if (status.ok) Ok else Muted,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
+        color = if (status.isError) Bad else if (status.ok) Good else Muted,
+        style = MaterialTheme.typography.bodySmall,
         modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).testTag("scStatus"),
     )
-    // Pull the list down to read the sheet again (e.g. after scoring in Submissions).
+    // Pull the list down to read the scores again (e.g. after checking photos).
     PullToRefreshBox(
         isRefreshing = vm.refreshing,
         onRefresh = {
@@ -176,13 +132,13 @@ private fun ColumnScope.ScoresBody(vm: ScoresViewModel) {
         },
         modifier = Modifier.weight(1f).fillMaxWidth().testTag("scoresRefresh"),
     ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("scoresList"),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("scoresList")) {
             val last = vm.students.lastIndex
             vm.students.forEachIndexed { i, s ->
-                ScoreRow(vm, s, label = Core.colLabel(vm.column.orEmpty()), isLast = i == last)
+                Column(Modifier.clip(listShape(i, last + 1)).background(Color.White)) {
+                    if (i > 0) Divider()
+                    ScoreRow(vm, s, label = Core.colLabel(vm.column.orEmpty()), isLast = i == last)
+                }
             }
             Box(Modifier.height(24.dp))
         }
@@ -195,26 +151,21 @@ private fun ScoreRow(vm: ScoresViewModel, s: ScoreStudent, label: String, isLast
     var hadFocus by remember { mutableStateOf(false) }
     val invalid = vm.isInvalid(s.no)
     val low = vm.isLow(s.no)
-    val shape = RoundedCornerShape(11.dp)
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(14.dp))
-            .border(BorderStroke(1.dp, Line), RoundedCornerShape(14.dp))
-            .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+        Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(s.no, color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(22.dp))
-        Text(s.name, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(s.no, color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(22.dp))
+        Text(s.name, color = Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         BasicTextField(
             value = vm.shown(s.no),
             onValueChange = { vm.type(s.no, it) },
             singleLine = true,
             textStyle = TextStyle(
                 color = if (invalid) Bad else if (low) Warn else Ink,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             ),
             cursorBrush = SolidColor(Brand),
@@ -230,8 +181,8 @@ private fun ScoreRow(vm: ScoresViewModel, s: ScoreStudent, label: String, isLast
                 },
             ),
             modifier = Modifier
-                .width(68.dp)
-                .height(42.dp)
+                .width(72.dp)
+                .height(44.dp)
                 .onFocusChanged {
                     if (it.isFocused) hadFocus = true else if (hadFocus) {
                         hadFocus = false
@@ -252,18 +203,18 @@ private fun ScoreRow(vm: ScoresViewModel, s: ScoreStudent, label: String, isLast
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(if (invalid) BadSoft else if (saved) OkSoft else BoxFill, shape)
-                        .border(BorderStroke(if (saved) 2.dp else 1.5.dp, if (invalid) Bad else if (saved) Ok else Line), shape),
+                        .background(if (invalid) BadSoft else if (saved) GoodSoft else PageGrey, Corner.small)
+                        .border(BorderStroke(1.dp, if (invalid) Bad else if (saved) Good else Line), Corner.small),
                     contentAlignment = Alignment.Center,
                 ) {
                     // An empty box counts as 0 (except the exam on Final), so it shows a grey 0.
                     if (vm.shown(s.no).isEmpty()) {
-                        Text(if (vm.isFinal) "–" else "0", color = Color(0xFFCBD5E1), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(if (vm.isFinal) "–" else "0", color = Color(0xFF767680), fontSize = 18.sp)
                     }
                     inner()
                     if (saved) {
                         Text(
-                            "✓", color = Ok, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
+                            "✓", color = Good, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             // Drawn only: kept out of the box's text so the score itself still reads as just the number.
                             modifier = Modifier.align(Alignment.TopEnd).padding(end = 4.dp).clearAndSetSemantics { testTag = "saved-${s.no}" },
                         )
@@ -271,13 +222,13 @@ private fun ScoreRow(vm: ScoresViewModel, s: ScoreStudent, label: String, isLast
                 }
             },
         )
-        Column(Modifier.width(42.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (vm.isFinal) "final" else "avg", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (vm.isFinal) "Final" else "Average", color = Muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             Text(
                 vm.total(s.no).ifEmpty { "–" },
                 color = Ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.testTag("avg-${s.no}"),
             )
         }

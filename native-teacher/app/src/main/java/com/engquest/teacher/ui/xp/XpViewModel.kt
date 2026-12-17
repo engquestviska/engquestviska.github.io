@@ -275,7 +275,7 @@ class XpViewModel(
         val sign = if (delta < 0) MINUS else "+"
         showPop(no, "$sign${r.xp}", delta < 0)
         val id = CompletableDeferred<Long>()
-        toast = XpToast("$sign${r.xp} XP · $first · ${r.label}", undo = { undo(no, first, r, delta, id) })
+        toast = XpToast("$sign${r.xp} XP for $first, ${r.label}", undo = { undo(no, first, r, delta, id) })
         inFlight++
         work.trySend {
             try {
@@ -298,7 +298,7 @@ class XpViewModel(
     private fun undo(no: String, first: String, r: Reason, delta: Int, id: CompletableDeferred<Long>) {
         val current = raw ?: return
         raw = withXp(current, no, r, -delta)
-        toast = XpToast("Undone · $first")
+        toast = XpToast("Undone for $first")
         inFlight++
         work.trySend {
             try {

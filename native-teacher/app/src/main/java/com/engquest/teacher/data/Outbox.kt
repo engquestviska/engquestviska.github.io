@@ -7,6 +7,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.engquest.teacher.TestCopy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -121,7 +122,7 @@ class Outbox(
      * cuts a wait short).
      */
     private fun sendRequest() = OneTimeWorkRequestBuilder<OutboxWorker>()
-        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        .setConstraints(Constraints.Builder().setRequiredNetworkType(if (TestCopy.on) NetworkType.NOT_REQUIRED else NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
         .build()
 
@@ -132,7 +133,7 @@ class Outbox(
         const val WORK_NAME = "outbox"
 
         /** Actions where the server needs the phone's own date (yyyy-MM-dd). */
-        private val TAKES_CLIENT_DATE = setOf("addStrike", "reviewTaskSubmission", "addMaterial", "setAnnouncement")
+        private val TAKES_CLIENT_DATE = setOf("addStrike", "reviewTaskSubmission", "checkTask", "addMaterial", "setAnnouncement")
 
         /** Login and routing fields are added at send time, never stored with the item. */
         private val NOT_STORED = setOf("username", "password", "rid", "action", "className")

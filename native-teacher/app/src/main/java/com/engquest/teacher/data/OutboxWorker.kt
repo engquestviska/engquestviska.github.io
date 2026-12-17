@@ -55,7 +55,7 @@ class OutboxWorker(
                     }
                     is ApiError.RetryLater -> {
                         // The server answered but could not save it. Asking forever would hold up
-                        // every later write, so after a few tries the teacher decides (Retry/Discard).
+                        // every later write, so after a few tries the teacher decides (Try again / Throw away).
                         val tries = item.attempts + 1
                         if (tries < MAX_SERVER_TRIES) {
                             dao.waitAfterServerTry(item.id, tries)
@@ -77,7 +77,7 @@ class OutboxWorker(
 
     companion object {
         const val MAX_SERVER_TRIES = 5
-        const val SERVER_GAVE_UP = "The server couldn't save this. Tap Retry to try again."
+        const val SERVER_GAVE_UP = "The server couldn't save this. Tap Try again."
     }
 
     private fun storedParams(item: OutboxItem): Map<String, String> =

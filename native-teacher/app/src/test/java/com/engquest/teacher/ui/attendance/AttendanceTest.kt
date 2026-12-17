@@ -1,5 +1,6 @@
 package com.engquest.teacher.ui.attendance
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +15,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -123,7 +123,7 @@ class AttendanceTest {
         mark(3, "Absent").assertIsSelected()
         compose.onNodeWithTag("count-Sick", useUnmergedTree = true).assertTextEquals("1")
         compose.onNodeWithTag("meetingLabel", useUnmergedTree = true).assertTextContains("Meeting 1", substring = true)
-        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved ✓")
+        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved")
         compose.onNodeWithTag("saveButton").assertIsNotEnabled()
     }
 
@@ -149,7 +149,7 @@ class AttendanceTest {
             records.map { (it as JsonObject)["no"]!!.jsonPrimitive.content to it["status"]!!.jsonPrimitive.content },
         )
         waitForText("Meeting 1")
-        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved ✓")
+        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved")
         compose.onNodeWithTag("saveButton").assertIsNotEnabled()
     }
 
@@ -163,7 +163,7 @@ class AttendanceTest {
         compose.onNodeWithTag("saveButton").performClick()
         compose.waitUntil(5_000) { unsent().isNotEmpty() }
         waitForText("Meeting 1")
-        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved ✓")
+        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved")
         compose.onNodeWithTag("saveButton").assertIsNotEnabled()
         // Once the outbox is empty, a newer server copy must be taken in (the save is no longer "in flight").
         serve(classData(meetingDate = today).replace("\"Sick\"", "\"Permit\""))
@@ -194,7 +194,7 @@ class AttendanceTest {
         mark(2, "Sick").assertIsSelected()
         mark(1, "Present").assertIsSelected()
         compose.onNodeWithTag("meetingLabel", useUnmergedTree = true).assertTextContains("Meeting 1", substring = true)
-        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved ✓")
+        compose.onNodeWithTag("saveTitle").assertTextEquals("Saved")
     }
 
     @Test

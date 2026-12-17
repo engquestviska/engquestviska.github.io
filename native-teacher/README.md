@@ -11,6 +11,7 @@ From the repo folder:
 ```
 pwsh -File native-teacher/build.ps1            # tests + debug APK
 pwsh -File native-teacher/build.ps1 -Release   # tests + signed release APK
+pwsh -File native-teacher/build.ps1 -Trial     # tests + "EngQuest Teacher Test": pretend classes, no internet
 ```
 
 The APK ends up in `D:\android-dev\build\native-teacher\app\outputs\apk\debug` (or `release`).

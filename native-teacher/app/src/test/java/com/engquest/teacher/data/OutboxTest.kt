@@ -221,7 +221,7 @@ class OutboxTest {
 
         val failed = db.outboxDao().get(a)!!
         assertEquals(OutboxState.FAILED, failed.state)
-        assertEquals("The server couldn't save this. Tap Retry to try again.", failed.error)
+        assertEquals("The server couldn't save this. Tap Try again.", failed.error)
         // The failed item no longer holds up the next one.
         assertNull(db.outboxDao().get(b))
         val requests = sent(6)

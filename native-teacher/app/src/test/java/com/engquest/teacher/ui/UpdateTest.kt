@@ -60,7 +60,7 @@ class UpdateTest {
         server.enqueue(json(4))
         var asked: String? = null
         show(checker(), "Update") { url, _ -> asked = url }
-        compose.onNodeWithText("New version 4.0 — Faster scores").assertIsDisplayed()
+        compose.onNodeWithText("New version 4.0: Faster scores").assertIsDisplayed()
         compose.onNodeWithText("Update").performClick()
         assertEquals("https://example.test/New.apk", asked)
     }

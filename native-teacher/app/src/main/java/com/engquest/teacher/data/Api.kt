@@ -39,7 +39,8 @@ sealed class ApiError(message: String, val userMessage: String, cause: Throwable
 
 /**
  * Talks to the Worker's `/exec` bridge. Reads are GET with query params (no `callback`, so the
- * reply is plain JSON); writes are POST with every param in a JSON body.
+ * reply is plain JSON); a read that needs the login sends that part as a POST body, so the password is
+ * never in a web address. Writes are POST with every param in a JSON body.
  */
 class Api(baseUrl: String, client: OkHttpClient) {
     private val base = baseUrl.toHttpUrl()
@@ -47,16 +48,20 @@ class Api(baseUrl: String, client: OkHttpClient) {
 
     suspend fun read(action: String, params: Map<String, String>): JsonObject {
         val url = base.newBuilder().addQueryParameter("action", action).apply {
-            for ((k, v) in params) addQueryParameter(k, v)
+            for ((k, v) in params) if (k !in LOGIN) addQueryParameter(k, v)
         }.build()
-        return send(Request.Builder().url(url).get().build())
+        val login = params.filterKeys { it in LOGIN }
+        val request = Request.Builder().url(url)
+        return send((if (login.isEmpty()) request.get() else request.post(jsonBody(login))).build())
     }
 
     suspend fun write(action: String, params: Map<String, String>): JsonObject {
         val url = base.newBuilder().addQueryParameter("action", action).build()
-        val body = JsonObject((params + ("action" to action)).mapValues { JsonPrimitive(it.value) })
-        return send(Request.Builder().url(url).post(body.toString().toRequestBody(JSON_TYPE)).build())
+        return send(Request.Builder().url(url).post(jsonBody(params + ("action" to action))).build())
     }
+
+    private fun jsonBody(params: Map<String, String>) =
+        JsonObject(params.mapValues { JsonPrimitive(it.value) }).toString().toRequestBody(JSON_TYPE)
 
     private suspend fun send(request: Request): JsonObject {
         val text = suspendCancellableCoroutine { cont ->
@@ -117,6 +122,7 @@ class Api(baseUrl: String, client: OkHttpClient) {
     }
 
     private companion object {
+        val LOGIN = setOf("username", "password")
         val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }

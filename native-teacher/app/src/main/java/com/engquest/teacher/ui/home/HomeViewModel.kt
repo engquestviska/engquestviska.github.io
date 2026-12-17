@@ -10,6 +10,7 @@ import com.engquest.teacher.domain.SubmissionRow
 import com.engquest.teacher.ui.submissions.PENDING
 import com.engquest.teacher.ui.submissions.REJECTED
 import com.engquest.teacher.ui.submissions.parseSubmissions
+import com.engquest.teacher.ui.submissions.withStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -110,7 +111,13 @@ internal fun parseChampions(raw: JsonObject): List<Champion> =
 
 /** Home: top students of the semester and the latest submissions from every class. */
 class HomeViewModel(private val graph: AppGraph, private val scope: CoroutineScope) {
-    private var subs by mutableStateOf<JsonObject?>(null)
+    private var loadedSubs by mutableStateOf<JsonObject?>(null)
+
+    /** What the teacher judged on the Submissions tab, by class, on top of the list as last loaded. */
+    private var decided by mutableStateOf<Map<String, Map<String, String>>>(emptyMap())
+    private val subs: JsonObject? by derivedStateOf {
+        loadedSubs?.let { withStatus(it, decided.values.fold(emptyMap()) { all, one -> all + one }) }
+    }
     private var top by mutableStateOf<JsonObject?>(null)
     private var jobs: List<Job> = emptyList()
 
@@ -123,23 +130,32 @@ class HomeViewModel(private val graph: AppGraph, private val scope: CoroutineSco
     val champions: List<Champion> by derivedStateOf { top?.let(::parseChampions).orEmpty() }
     val waiting: Int by derivedStateOf { subs?.let { parseSubmissions(it).count { r -> r.status == PENDING } } ?: 0 }
 
+    /** Photos waiting in each class that has any. */
+    val waitingByClass: Map<String, Int> by derivedStateOf {
+        subs?.let { raw -> parseSubmissions(raw).filter { it.status == PENDING }.groupingBy { it.className }.eachCount() }.orEmpty()
+    }
+
     /** Lines that arrived after [seenId] (the newest id the teacher has already looked at). */
     fun newSince(seenId: Long): Int = activity.count { it.newestId > seenId }
 
     /** The newest upload id in the list, to remember as seen. */
     val newestId: Long by derivedStateOf { activity.maxOfOrNull { it.newestId } ?: 0L }
 
+    fun judged(className: String, statuses: Map<String, String>) {
+        decided = decided + (className to statuses)
+    }
+
     /** (Re)loads both lists; also what "Try again" does. */
     fun start() {
         jobs.forEach { it.cancel() }
         error = null
-        loading = subs == null
+        loading = loadedSubs == null
         jobs = listOf(
             scope.launch {
                 graph.repo.load("getTaskSubmissions", ALL).collect { c ->
-                    c.json?.let { subs = it }
-                    loading = subs == null && c.refreshing
-                    if (subs == null) error = c.error
+                    c.json?.let { loadedSubs = it }
+                    loading = loadedSubs == null && c.refreshing
+                    if (loadedSubs == null) error = c.error
                 }
             },
             scope.launch {

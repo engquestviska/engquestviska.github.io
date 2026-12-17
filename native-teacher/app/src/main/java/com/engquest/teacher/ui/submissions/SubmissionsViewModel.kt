@@ -36,6 +36,8 @@ data class TaskScore(val key: String, val task: String, val place: String?, val 
 /** Typed scores belong to a student's task, not to a photo ("c1t1 " and "C1T1" are the same task). */
 internal fun taskKey(studentNo: String, task: String): String = studentNo + "|" + task.trim().uppercase()
 
+private fun plural(n: Int) = if (n == 1) "1 photo" else "$n photos"
+
 /** The line under the photos: what just happened, or what is wrong. */
 data class SubNote(val text: String, val isError: Boolean)
 
@@ -114,6 +116,11 @@ class SubmissionsViewModel(
 
     private val rows: List<SubmissionRow> by derivedStateOf { raw?.let(::parseSubmissions).orEmpty() }
 
+    /** Photos of this class already judged, by id (Home uses it, so its counts are right at once). */
+    val decided: Map<String, String> by derivedStateOf {
+        rows.filter { it.className == classInfo.id && it.status != PENDING }.associate { it.subId to it.status }
+    }
+
     val groups: List<SubmissionGroup> by derivedStateOf { Core.groupSubmissions(rows, classInfo.id, showAll) }
 
     /** Photos of this class still waiting to be checked (the tab badge). */
@@ -136,7 +143,7 @@ class SubmissionsViewModel(
             .groupBy { taskKey(g.studentNo, it.task) }
             .map { (key, photos) ->
                 val task = photos.first().task.trim()
-                val place = Core.taskToChapterCol(task)?.let { "Chapter ${(it.chapter.toIntOrNull() ?: 4) - 3} ${it.column}" }
+                val place = Core.taskToChapterCol(task)?.let { "Chapter ${(it.chapter.toIntOrNull() ?: 4) - 3}, ${it.column}" }
                 TaskScore(key, task, place, photos.size)
             }
     }
@@ -255,7 +262,7 @@ class SubmissionsViewModel(
         raw = withStatus(before, pend.associate { it.subId to REVIEWED })
         tasks.keys.forEach { scores.remove(it) }
         moveOnFrom(g, oldGroups)
-        note = SubNote("Approved ${pend.size} · $first", isError = false)
+        note = SubNote("Approved ${plural(pend.size)} from $first", isError = false)
         inFlight++
         work.trySend {
             val queued = mutableSetOf<String>()
@@ -279,35 +286,34 @@ class SubmissionsViewModel(
         }
     }
 
-    /** Sends one photo back so the student can upload it again. */
+    /**
+     * Sends a whole task back (every waiting photo of it), because the student sends its photos again
+     * together. [item] is any photo of that task.
+     */
     fun sendBack(item: SubmissionRow) {
         val g = current ?: return
         val before = raw ?: return
         if (item.status != PENDING) return
         val oldGroups = groups
-        raw = withStatus(before, mapOf(item.subId to REJECTED))
-        // The score stays while another photo of the same task is still waiting.
         val key = taskKey(g.studentNo, item.task)
-        if (g.items.none { it.status == PENDING && it.subId != item.subId && taskKey(g.studentNo, it.task) == key }) {
-            scores.remove(key)
-        }
-        if (g.items.none { it.status == PENDING && it.subId != item.subId }) moveOnFrom(g, oldGroups)
+        val photos = g.items.filter { it.status == PENDING && taskKey(g.studentNo, it.task) == key }
+        raw = withStatus(before, photos.associate { it.subId to REJECTED })
+        scores.remove(key)
+        if (g.items.none { it.status == PENDING && it !in photos }) moveOnFrom(g, oldGroups)
         slide = slide.coerceAtMost((current?.items?.size ?: 1) - 1).coerceAtLeast(0)
         val label = Core.taskLabel(item.task).ifBlank { "photo" }
-        note = SubNote("Sent back · $label", isError = false)
+        note = SubNote("Sent back: $label", isError = false)
         inFlight++
         work.trySend {
             try {
                 try {
-                    graph.outbox.enqueue(
-                        "reviewTaskSubmission",
-                        classInfo.id,
-                        mapOf("subId" to item.subId, "decision" to "rejected"),
-                    )
+                    if (!enqueueCheck(g.studentNo, photos.first(), "rejected", "")) {
+                        for (p in photos) graph.outbox.enqueue("reviewTaskSubmission", classInfo.id, mapOf("subId" to p.subId, "decision" to "rejected"))
+                    }
                 } catch (e: Throwable) {
                     // Nothing was queued: the photo is waiting again.
                     scope.onMain {
-                        raw = raw?.let { withStatus(it, mapOf(item.subId to PENDING)) }
+                        raw = raw?.let { withStatus(it, photos.associate { p -> p.subId to PENDING }) }
                         note = SubNote("Could not send back $label. Please try again.", isError = true)
                     }
                 }
@@ -327,7 +333,28 @@ class SubmissionsViewModel(
         select(now.getOrNull(idx)?.studentNo)
     }
 
-    /** Queues one task: its score, each photo's review (reported through [reviewed]), then the tick. */
+    /**
+     * Queues one task's decision as a single write (photos, score and tick together, all or nothing).
+     * The server saves it only if the student has not changed the photos meanwhile, so it gets the ids of
+     * every photo of the task that this list knows. False for a task code the server has no such step for.
+     */
+    private suspend fun enqueueCheck(studentNo: String, photo: SubmissionRow, decision: String, score: String): Boolean {
+        val code = photo.task.trim().uppercase()
+        if (!TASK_CODE.matches(code)) return false
+        val key = taskKey(studentNo, code)
+        val ids = scope.onMain { rows.filter { it.className == classInfo.id && taskKey(it.studentNo, it.task) == key }.map { it.subId } }
+        graph.outbox.enqueue(
+            "checkTask",
+            classInfo.id,
+            mapOf(
+                "studentNo" to studentNo, "taskKey" to code, "decision" to decision, "score" to score,
+                "subIds" to JsonArray(ids.map { JsonPrimitive(it) }).toString(),
+            ),
+        )
+        return true
+    }
+
+    /** Queues one approved task; the photos that made it into the outbox are reported through [reviewed]. */
     private suspend fun enqueueApproval(
         studentNo: String,
         photos: List<SubmissionRow>,
@@ -336,8 +363,10 @@ class SubmissionsViewModel(
     ) {
         val task = photos.first().task.trim()
         val map = Core.taskToChapterCol(task)
+        val inOne = enqueueCheck(studentNo, photos.first(), "approved", score)
+        if (inOne) photos.forEach { reviewed(it.subId) }
         if (score.isNotEmpty() && map != null) {
-            graph.outbox.enqueue(
+            if (!inOne) graph.outbox.enqueue(
                 "saveChapterScore",
                 classInfo.id,
                 mapOf(
@@ -354,6 +383,7 @@ class SubmissionsViewModel(
                 graph.repo.storedJson(key)?.let { graph.repo.putStored(key, withScore(it, studentNo, map.column, score, final = false)) }
             }
         }
+        if (inOne) return
         for (item in photos) {
             graph.outbox.enqueue("reviewTaskSubmission", classInfo.id, mapOf("subId" to item.subId, "decision" to "approved"))
             reviewed(item.subId)
@@ -378,5 +408,10 @@ class SubmissionsViewModel(
     fun close() {
         loader?.cancel()
         work.close() // decisions already queued still reach the outbox
+    }
+
+    private companion object {
+        /** The task codes the server can judge in one step. */
+        val TASK_CODE = Regex("^C[1-3]T[1-3]$")
     }
 }

@@ -1,5 +1,5 @@
 // Saves what the test copy's server answers for its pretend students, for the "EngQuest Test" phone app,
-// which works without any server. Run after changing dev-seed.mjs:  node scripts/make-trial-data.mjs
+// and what a teacher sees, for the "EngQuest Teacher Test" app. Both work without any server. Run after changing dev-seed.mjs:  node scripts/make-trial-data.mjs
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'native-student/app/src/trial/assets/test-students.json');
+const TEACHER_OUT = path.join(ROOT, 'native-teacher/app/src/trial/assets/test-classes.json');
 const PORT = '5191', base = `http://localhost:${PORT}`;
 const server = spawn(process.execPath, [path.join(ROOT, 'scripts/dev-revamp.mjs')], { env: { ...process.env, PORT }, stdio: ['ignore', 'pipe', 'inherit'] });
 
@@ -29,4 +30,21 @@ try {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify({ users }));
   console.log(`${users.length} pretend students, ${Math.round(fs.statSync(OUT).size / 1024)} KB`);
+
+  const { username, password } = await (await fetch(base + '/test-teacher.json')).json();
+  const replies = {};
+  const keep = async (key, body) => {
+    const r = await ask({ username, password, ...body });
+    if (r.error) throw new Error(`${key}: ${r.error}`);
+    replies[key] = r;
+  };
+  await keep('getTaskSubmissions', { action: 'getTaskSubmissions' });
+  await keep('getLeaderboard', { action: 'getLeaderboard', limit: 3 });
+  for (const className of ['XE1', 'XE2', 'XE3', 'XE4', 'XE5', 'XIF7', 'XIF8', 'XIF9']) {
+    for (const action of ['getClassData', 'getAllActiveness', 'getFinalScores']) await keep(`${action}|${className}`, { action, className });
+    for (const chapter of ['4', '5', '6']) await keep(`getChapterScores|${className}|${chapter}`, { action: 'getChapterScores', className, chapter });
+  }
+  fs.mkdirSync(path.dirname(TEACHER_OUT), { recursive: true });
+  fs.writeFileSync(TEACHER_OUT, JSON.stringify({ username, password, replies }));
+  console.log(`8 pretend classes, ${Math.round(fs.statSync(TEACHER_OUT).size / 1024)} KB`);
 } finally { server.kill(); }

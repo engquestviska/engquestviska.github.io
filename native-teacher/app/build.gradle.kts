@@ -6,9 +6,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
-    // Reads app/google-services.json (Firebase project settings; git-ignored, see FIREBASE-SETUP.md).
-    alias(libs.plugins.google.services)
 }
+
+// Reads app/google-services.json (Firebase project settings; git-ignored, see FIREBASE-SETUP.md).
+// Until that file exists the app builds without notifications.
+if (file("google-services.json").exists()) apply(plugin = libs.plugins.google.services.get().pluginId)
 
 // Signing passwords live outside the repo. Without this file (CI, other machines)
 // the release build still configures; it is just left unsigned.
@@ -29,8 +31,8 @@ android {
         applicationId = "com.engquest.teacher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 18
-        versionName = "4.3.2"
+        versionCode = 19
+        versionName = "5.0"
     }
 
     signingConfigs {
@@ -50,6 +52,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasSigning) signingConfig = signingConfigs.getByName("release")
+        }
+        // "EngQuest Teacher Test": pretend classes, no internet, installs beside the real app (see src/trial).
+        create("trial") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            matchingFallbacks += "release"
         }
     }
 

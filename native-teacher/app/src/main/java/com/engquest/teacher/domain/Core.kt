@@ -106,9 +106,9 @@ object Core {
 
     fun taskLabel(code: String): String {
         val s = code.trim().uppercase()
-        ANY_TASK.matchEntire(s)?.let { return "C${it.groupValues[1]} Task ${it.groupValues[2]}" }
-        ANY_FORMATIVE.matchEntire(s)?.let { return "C${it.groupValues[1]} Formative" }
-        ANY_SUMMATIVE.matchEntire(s)?.let { return "C${it.groupValues[1]} Summative" }
+        ANY_TASK.matchEntire(s)?.let { return "Chapter ${it.groupValues[1]}, Task ${it.groupValues[2]}" }
+        ANY_FORMATIVE.matchEntire(s)?.let { return "Chapter ${it.groupValues[1]}, Formative" }
+        ANY_SUMMATIVE.matchEntire(s)?.let { return "Chapter ${it.groupValues[1]}, Summative" }
         return code
     }
 

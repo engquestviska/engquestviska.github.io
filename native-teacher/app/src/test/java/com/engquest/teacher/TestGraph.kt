@@ -33,7 +33,10 @@ fun testGraph(
     api = Api(baseUrl, OkHttpClient()),
     sessionPrefs = context.getSharedPreferences("session-test", Context.MODE_PRIVATE),
     prefs = context.getSharedPreferences("ui-test", Context.MODE_PRIVATE),
-    db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).allowMainThreadQueries().build(),
+    db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).allowMainThreadQueries()
+        // Answers on the asking thread. Compose's test clock redraws on whatever thread an answer comes
+        // from, so a database thread could redraw in the middle of the main thread's own drawing and jam.
+        .setQueryExecutor { it.run() }.setTransactionExecutor { it.run() }.build(),
     online = online,
     workManager = { factory ->
         WorkManagerTestInitHelper.initializeTestWorkManager(

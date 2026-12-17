@@ -1,9 +1,9 @@
 package com.engquest.teacher.ui.submissions
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import android.content.Context
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -119,34 +119,27 @@ class SubmissionsTest {
     private fun JsonObject.str(key: String) = this[key]!!.jsonPrimitive.content
 
     @Test
-    fun `approve with a score enqueues score, review, status in that order`() {
+    fun `approve sends each task as one step, with its score and its photos`() {
         show()
         waitFor("scoreBox-C1T1")
         compose.onNodeWithTag("subWho").assertTextContains("Ayu Lestari", substring = true)
         compose.onNodeWithTag("scoreBox-C1T1").performTextReplacement("85")
         compose.onNodeWithTag("approve").performClick()
-        compose.waitUntil(WAIT) { unsent() == 5 }
+        compose.waitUntil(WAIT) { unsent() == 2 }
 
-        assertEquals("saveChapterScore", item(1).action)
+        assertEquals("checkTask", item(1).action)
         assertEquals("XE1", item(1).className)
-        val score = params(1)
-        assertEquals("4", score.str("chapter"))
-        assertEquals("3", score.str("studentNo"))
-        assertEquals("Task 1", score.str("column"))
-        assertEquals("85", score.str("value"))
+        val first = params(1)
+        assertEquals("3", first.str("studentNo"))
+        assertEquals("C1T1", first.str("taskKey"))
+        assertEquals("approved", first.str("decision"))
+        assertEquals("85", first.str("score"))
+        assertEquals("""["s1"]""", first.str("subIds"))
 
-        assertEquals("reviewTaskSubmission", item(2).action)
-        assertEquals("s1", params(2).str("subId"))
-        assertEquals("approved", params(2).str("decision"))
-
-        assertEquals("saveTaskStatus", item(3).action)
-        assertEquals("3", params(3).str("studentNo"))
-        assertEquals("""{"C1T1":true}""", params(3).str("tasks"))
-
-        // The second photo had no score typed: only review and status.
-        assertEquals("reviewTaskSubmission", item(4).action)
-        assertEquals("s2", params(4).str("subId"))
-        assertEquals("saveTaskStatus", item(5).action)
+        // The second task had no score typed.
+        assertEquals("checkTask", item(2).action)
+        assertEquals("C1T2", params(2).str("taskKey"))
+        assertEquals("", params(2).str("score"))
 
         // On to the next student waiting.
         compose.onNodeWithTag("subWho").assertTextContains("Budi Santoso", substring = true)
@@ -168,7 +161,7 @@ class SubmissionsTest {
     }
 
     @Test
-    fun `three photos of one task get one score box, one score and one tick`() {
+    fun `three photos of one task get one score box and are sent as one step`() {
         submissions = """{"success":true,"pending":3,"submissions":[
             {"subId":"s1","fileId":"s1","className":"XE1","studentNo":"3","studentName":"Ayu Lestari","task":"C1T1","timestamp":"2026-10-20","status":"pending"},
             {"subId":"s1b","fileId":"s1b","className":"XE1","studentNo":"3","studentName":"Ayu Lestari","task":"c1t1","timestamp":"2026-10-20","status":"pending"},
@@ -188,12 +181,11 @@ class SubmissionsTest {
         assertEquals(1, compose.onAllNodesWithTag("scoreBox-C1T1").fetchSemanticsNodes().size)
         compose.onNodeWithTag("scoreBox-C1T1").performTextReplacement("85")
         compose.onNodeWithTag("approve").performClick()
-        compose.waitUntil(WAIT) { unsent() == 5 }
+        compose.waitUntil(WAIT) { unsent() == 1 }
 
-        assertEquals("saveChapterScore", item(1).action)
-        assertEquals("85", params(1).str("value"))
-        assertEquals(listOf("s1", "s1b", "s1c"), (2L..4L).map { assertEquals("reviewTaskSubmission", item(it).action); params(it).str("subId") })
-        assertEquals("saveTaskStatus", item(5).action)
+        assertEquals("checkTask", item(1).action)
+        assertEquals("85", params(1).str("score"))
+        assertEquals("""["s1","s1b","s1c"]""", params(1).str("subIds"))
 
         // Scores' saved copy already has the 85, so it shows before the server has it.
         compose.waitUntil(WAIT) {
@@ -222,8 +214,9 @@ class SubmissionsTest {
         assertEquals(0, unsent())
         compose.onNodeWithTag("confirmDialog").performClick()
         compose.waitUntil(WAIT) { unsent() == 1 }
-        assertEquals("reviewTaskSubmission", item(1).action)
-        assertEquals("s1", params(1).str("subId"))
+        assertEquals("checkTask", item(1).action)
+        assertEquals("C1T1", params(1).str("taskKey"))
+        assertEquals("""["s1"]""", params(1).str("subIds"))
         assertEquals("rejected", params(1).str("decision"))
     }
 
@@ -268,5 +261,16 @@ class SubmissionsTest {
         compose.waitUntil(WAIT) {
             runCatching { compose.onNodeWithTag("subWho").assertTextContains("Citra Dewi", substring = true) }.isSuccess
         }
+    }
+
+    @Test
+    fun `a task code without a score column still goes photo by photo`() {
+        show()
+        waitFor("queue-5")
+        pick("5")
+        compose.onNodeWithTag("approve").performClick()
+        compose.waitUntil(WAIT) { unsent() == 2 }
+        assertEquals("reviewTaskSubmission", item(1).action)
+        assertEquals("saveTaskStatus", item(2).action)
     }
 }

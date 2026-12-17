@@ -126,21 +126,22 @@ class AppGraph(
 
         /** The real app's graph: encrypted login, on-disk database, live network status. */
         fun create(context: Context, workManager: (WorkerFactory) -> WorkManager): AppGraph = AppGraph(
-            api = Api(BASE_URL, OkHttpClient()),
+            // The test copy is answered inside the phone: no internet, no updates, no notifications.
+            api = Api(BASE_URL, TestCopy.client(context) ?: OkHttpClient()),
             sessionPrefs = Session.openSecurePrefs(context),
             prefs = context.getSharedPreferences("ui", Context.MODE_PRIVATE),
             db = AppDb.open(context),
-            online = networkStatus(context),
+            online = if (TestCopy.on) MutableStateFlow(true) else networkStatus(context),
             workManager = workManager,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             photoDir = File(context.cacheDir, "photos"),
-            updates = UpdateChecker(
+            updates = if (TestCopy.on) null else UpdateChecker(
                 UpdateChecker.VERSION_URL,
                 UpdateChecker.SITE_BASE,
                 BuildConfig.VERSION_CODE,
                 OkHttpClient(),
             ),
-            push = FirebasePushTokens,
+            push = if (TestCopy.on) null else FirebasePushTokens,
         )
 
         private fun networkStatus(context: Context): StateFlow<Boolean> {

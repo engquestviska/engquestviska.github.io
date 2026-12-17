@@ -1,5 +1,6 @@
 package com.engquest.teacher.ui.xp
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import android.content.Context
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -9,11 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -252,7 +253,7 @@ class XpTest {
         }
         show()
         waitFor("reason-custom:Debate")
-        compose.onNodeWithTag("reason-custom:Debate").performTouchInput { longClick() }
+        compose.onNodeWithTag("reason-custom:Debate").performScrollTo().performTouchInput { longClick() }
         compose.onNodeWithTag("customPoints").performTextClearance()
         compose.onNodeWithTag("customPoints").performTextInput("75")
         compose.onNodeWithTag("customDone").performClick()
@@ -261,7 +262,7 @@ class XpTest {
         assertEquals("75", params()["points"]!!.jsonPrimitive.content)
         compose.onNodeWithTag("xpHint").assertTextContains("+75 XP", substring = true)
 
-        compose.onNodeWithTag("reason-custom:Debate").performTouchInput { longClick() }
+        compose.onNodeWithTag("reason-custom:Debate").performScrollTo().performTouchInput { longClick() }
         compose.onNodeWithTag("customDelete").performClick()
         compose.onNodeWithTag("confirmDeleteCategory").performClick()
         compose.waitUntil(5_000) { unsent() == 2 }
@@ -276,7 +277,7 @@ class XpTest {
         var shown by mutableStateOf(true)
         compose.setContent { EngQuestTheme { if (shown) TeacherApp(graph) } }
         waitFor("reason-custom:Debate")
-        compose.onNodeWithTag("reason-custom:Debate").performClick()
+        compose.onNodeWithTag("reason-custom:Debate").performScrollTo().performClick()
         shown = false
         compose.waitForIdle()
         shown = true

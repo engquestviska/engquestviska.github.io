@@ -3,41 +3,46 @@ package com.engquest.teacher.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.engquest.teacher.data.OutboxItem
 import com.engquest.teacher.domain.Classes
+import com.engquest.teacher.domain.Core
+import com.engquest.teacher.ui.theme.Bad
+import com.engquest.teacher.ui.theme.BadSoft
 import com.engquest.teacher.ui.theme.Brand
+import com.engquest.teacher.ui.theme.BrandSoft
+import com.engquest.teacher.ui.theme.Corner
+import com.engquest.teacher.ui.theme.Ink
+import com.engquest.teacher.ui.theme.Muted
+import com.engquest.teacher.ui.theme.Warn
+import com.engquest.teacher.ui.theme.WarnSoft
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * A small floating pill just above the bottom tabs: how many changes are still on their way, and
+ * A small floating label over the page: how many changes are still on their way, and
  * how many the server refused. It sits over the page (not in it), so the page never jumps when it
  * appears or goes away. Shows nothing when everything is sent.
  */
@@ -57,14 +62,14 @@ fun StatusBar(pending: Int, failed: Int, online: Boolean, onOpenFailed: () -> Un
             if (pending > 0) {
                 val changes = if (pending == 1) "1 change" else "$pending changes"
                 StatusChip(
-                    text = if (online) "$changes waiting to send" else "You're offline — $changes waiting to send",
+                    text = if (online) "$changes waiting to send" else "No internet. $changes waiting to send",
                     icon = AppIcons.Cloud,
                     color = if (online) Brand else Warn,
                     background = if (online) BrandSoft else WarnSoft,
                 )
             }
             if (failed > 0) {
-                StatusChip("$failed not saved — tap to see", AppIcons.Warning, Bad, BadSoft, onOpenFailed)
+                StatusChip("$failed not saved. Tap to see", AppIcons.Warning, Bad, BadSoft, onOpenFailed)
             }
         }
     }
@@ -72,49 +77,33 @@ fun StatusBar(pending: Int, failed: Int, online: Boolean, onOpenFailed: () -> Un
 
 @Composable
 private fun StatusChip(text: String, icon: ImageVector, color: Color, background: Color, onClick: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(999.dp)
     Row(
         Modifier
-            .shadow(6.dp, shape)
-            .background(background, shape)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .shadow(4.dp, Corner.button) // lifted: it lies over the list
+            .background(background, Corner.button)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 44.dp) else Modifier)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = color, style = MaterialTheme.typography.labelMedium)
     }
 }
 
-/** Lists the changes the server refused, each with what it was, why, and Retry / Discard. */
+/** Lists the changes the server refused, each with what it was, why, and Try again / Throw away. */
 @Composable
 fun FailedSheet(items: List<OutboxItem>, onRetry: (OutboxItem) -> Unit, onDiscard: (OutboxItem) -> Unit, onDismiss: () -> Unit) {
     BottomSheet("Changes not saved", onDismiss) {
-        Text(
-            "The server didn't accept these. Retry sends one again; Discard drops it.",
-            color = Muted,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
-        if (items.isEmpty()) {
-            Text("Nothing left here.", color = Muted, fontSize = 14.sp)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("The server did not accept these.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items.forEach { item ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .border(BorderStroke(1.5.dp, Line), RoundedCornerShape(14.dp))
-                        .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 6.dp),
-                ) {
-                    Text(describeChange(item), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(plainServerError(item.error), color = Bad, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                Column(Modifier.fillMaxWidth().clip(Corner.card).background(Color.White).padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 4.dp)) {
+                    Text(describeChange(item), color = Ink, style = MaterialTheme.typography.titleMedium)
+                    Text(plainServerError(item.error), color = Bad, style = MaterialTheme.typography.bodySmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { onDiscard(item) }) { Text("Discard", color = Muted) }
-                        OutlinedButton(onClick = { onRetry(item) }, modifier = Modifier.padding(start = 4.dp)) {
-                            Text("Retry", color = Brand)
-                        }
+                        Link("Throw away", { onDiscard(item) }, color = Bad)
+                        Link("Try again", { onRetry(item) })
                     }
                 }
             }
@@ -146,6 +135,7 @@ fun describeChange(item: OutboxItem): String {
         "saveXpCategory" -> "Saving the XP button ${p["name"].orEmpty()}"
         "deleteXpCategory" -> "Deleting the XP button ${p["name"].orEmpty()}"
         "saveChapterScore", "saveFinalScore" -> "Score for $student$cls"
+        "checkTask" -> (if (p["decision"] == "rejected") "Sending back " else "Approving ") + "${Core.taskLabel(p["taskKey"].orEmpty())} for $student$cls"
         "reviewTaskSubmission" -> "Reviewing a submission for $student$cls"
         "registerDevice" -> "Turning on notifications for this phone"
         else -> if (cls.isNotBlank()) "A change for $cls" else "A change"

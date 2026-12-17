@@ -39,3 +39,5 @@ The owner and the students are confused by the current site ("login or confirm p
 
 ## Steps
 1. Student website. 2. Teacher website. 3. Student app. 4. Teacher app. 5. Go live: backup, rollover, login required, old pages redirect to the new ones.
+
+Teacher app 5.0 notes: it needs the `revamp` server first (it approves work with `checkTask`). Its Chronicle screen and PIN reset are gone; "A student forgot their password" on Home replaces them. Without `app/google-services.json` it builds, but has no notifications, so a release build needs that file.

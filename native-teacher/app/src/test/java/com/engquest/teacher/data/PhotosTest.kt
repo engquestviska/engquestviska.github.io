@@ -94,7 +94,7 @@ class PhotosTest {
         val req = server.takeRequest()
         assertEquals("getSubmissionPhoto", req.requestUrl!!.queryParameter("action"))
         assertEquals("12", req.requestUrl!!.queryParameter("fileId"))
-        assertEquals("teacher", req.requestUrl!!.queryParameter("username"))
+        assertTrue(req.body.readUtf8().contains("\"username\":\"teacher\""))
         assertTrue(File(dir, "12").exists())
         server.shutdown() // offline now
         val again = Photos(Api(server.url("/exec").toString(), OkHttpClient()), session, dir)

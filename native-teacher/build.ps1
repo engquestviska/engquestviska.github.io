@@ -2,7 +2,8 @@
 #   pwsh -File native-teacher/build.ps1            -> tests + debug APK
 #   pwsh -File native-teacher/build.ps1 -Release   -> tests + signed release APK
 #   ... -Tests HomeTest,ScoresTest                 -> only those test classes (faster)
-param([switch]$Release, [string]$Tests)
+#   ... -Trial                                     -> "EngQuest Teacher Test": pretend classes, no internet
+param([switch]$Release, [switch]$Trial, [string]$Tests)
 
 $ErrorActionPreference = 'Stop'
 
@@ -24,11 +25,11 @@ foreach ($name in @('root', 'app')) {
 }
 
 $gradlew = Join-Path $PSScriptRoot 'gradlew.bat'
-$assemble = if ($Release) { 'assembleRelease' } else { 'assembleDebug' }
+$variant = if ($Trial) { 'trial' } elseif ($Release) { 'release' } else { 'debug' }
+$assemble = 'assemble' + $variant.Substring(0, 1).ToUpper() + $variant.Substring(1)
 
 $filters = @("$Tests".Split(',') | ForEach-Object { $_.Trim(" '*") } | Where-Object { $_ } | ForEach-Object { '--tests'; "*$_" })
 & $gradlew -p $PSScriptRoot testDebugUnitTest @filters $assemble
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$variant = if ($Release) { 'release' } else { 'debug' }
 Write-Host "APK folder: $outRoot\app\outputs\apk\$variant"

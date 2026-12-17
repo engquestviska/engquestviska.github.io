@@ -1,81 +1,116 @@
 package com.engquest.teacher.ui.home
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.engquest.teacher.AppGraph
+import com.engquest.teacher.domain.Classes
 import com.engquest.teacher.domain.Core
-import com.engquest.teacher.ui.Bad
-import com.engquest.teacher.ui.Ink
-import com.engquest.teacher.ui.Muted
-import com.engquest.teacher.ui.Warn
-import com.engquest.teacher.ui.WarnSoft
-import com.engquest.teacher.ui.attendance.Message
+import com.engquest.teacher.ui.Avatar
+import com.engquest.teacher.ui.Chip
+import com.engquest.teacher.ui.Group
+import com.engquest.teacher.ui.ListLine
+import com.engquest.teacher.ui.Loading
+import com.engquest.teacher.ui.Message
 import com.engquest.teacher.ui.submissions.PENDING
 import com.engquest.teacher.ui.submissions.REJECTED
+import com.engquest.teacher.ui.theme.Bad
+import com.engquest.teacher.ui.theme.BadSoft
 import com.engquest.teacher.ui.theme.Brand
+import com.engquest.teacher.ui.theme.Good
+import com.engquest.teacher.ui.theme.GoodSoft
+import com.engquest.teacher.ui.theme.Ink
+import com.engquest.teacher.ui.theme.Muted
+import com.engquest.teacher.ui.theme.Warn
+import com.engquest.teacher.ui.theme.WarnSoft
 import java.util.Calendar
 
-private val Good = Color(0xFF059669)
-private val GoodSoft = Color(0xFFD1FAE5)
-private val BadSoft = Color(0xFFFEE2E2)
-private val MedalColors = listOf(Color(0xFFF59E0B), Color(0xFF94A3B8), Color(0xFFB45309))
 private val DAYS = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 private val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
-/** The first screen: a welcome with what's waiting, and the top students of the semester. */
+private fun photos(n: Int) = if (n == 1) "1 photo" else "$n photos"
+
+/** The first screen: which classes have photos waiting, the top students, and the few rare jobs. */
 @Composable
 fun HomeScreen(
-    vm: HomeViewModel, name: String, onLeaderboard: (Board) -> Unit = {},
-    onResetPin: (suspend (String, String) -> String?)? = null,
-    onClassChronicle: (() -> Unit)? = null,
+    vm: HomeViewModel,
+    onClass: (String) -> Unit,
+    onLeaderboard: (Board) -> Unit,
+    onForgotPassword: () -> Unit,
+    onLogOut: () -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize().testTag("home"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Welcome(name, vm.waiting) }
-        if (vm.champions.isNotEmpty()) {
-            item { Heading("🏆 Champions of the semester") }
-            item { Champions(vm.champions) }
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("home"),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+    ) {
+        item {
+            val now = Calendar.getInstance()
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text(
+                    "${DAYS[now.get(Calendar.DAY_OF_WEEK) - 1]}, ${now.get(Calendar.DAY_OF_MONTH)} ${MONTHS[now.get(Calendar.MONTH)]}",
+                    color = Muted, style = MaterialTheme.typography.bodyLarge,
+                )
+                if (!vm.loading && vm.error == null) Text(
+                    when (vm.waiting) {
+                        0 -> "No photos are waiting for you."
+                        1 -> "1 photo is waiting for you to check."
+                        else -> "${vm.waiting} photos are waiting for you to check."
+                    },
+                    color = Ink, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp).testTag("homeWaiting"),
+                )
+            }
         }
-        item { Heading("📊 Leaderboard") }
-        item { LeaderboardButtons(onLeaderboard) }
-        if (onClassChronicle != null) item {
-            Text(
-                "📜 Class Chronicle", color = Brand, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp))
-                    .clickable(onClick = onClassChronicle).padding(vertical = 14.dp).testTag("open-chronicle"),
-            )
+        if (vm.loading) item { Loading("Loading what is waiting") }
+        vm.error?.let { problem -> item { Message("Could not load your classes", problem, "Try again" to vm::start) } }
+        if (vm.waitingByClass.isNotEmpty()) item {
+            Group("To check", Classes.ALL.filter { it.id in vm.waitingByClass }.map { c ->
+                {
+                    ListLine(c.label, modifier = Modifier.testTag("waiting-${c.id}"), onClick = { onClass(c.id) }) {
+                        Chip(photos(vm.waitingByClass.getValue(c.id)), WarnSoft, Warn)
+                    }
+                }
+            })
         }
-        if (onResetPin != null) item { PinResetCard(onResetPin) }
-        item { Box(Modifier.padding(8.dp)) }
+        item {
+            Group("Top students", buildList<@Composable () -> Unit> {
+                vm.champions.take(3).forEachIndexed { place, c ->
+                    add {
+                        ListLine(c.name, classLabel(c.className), start = { Place(place + 1) }) {
+                            Text("${c.xp} XP", color = Ink, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                add { ListLine("Ranking by score", modifier = Modifier.testTag("open-SCORE"), onClick = { onLeaderboard(Board.SCORE) }) }
+                add { ListLine("Ranking by level", modifier = Modifier.testTag("open-LEVEL"), onClick = { onLeaderboard(Board.LEVEL) }) }
+            })
+        }
+        item {
+            Group("More", listOf(
+                { ListLine("A student forgot their password", "Make a new one for them", Modifier.testTag("forgot"), onForgotPassword) },
+                { ListLine("Log out", modifier = Modifier.testTag("logOut"), onClick = onLogOut, color = Bad) },
+            ))
+        }
     }
 }
+
+/** A place number, lined up under each other. */
+@Composable
+internal fun Place(n: Int) = Text(
+    "$n", color = if (n <= 3) Brand else Muted, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp),
+)
 
 /**
  * Every recent upload from every class, newest first, with the time it arrived (opened from
@@ -83,87 +118,17 @@ fun HomeScreen(
  */
 @Composable
 fun ActivityScreen(vm: HomeViewModel, onOpen: (className: String, studentNo: String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().padding(top = 4.dp).testTag("activityList"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when {
-            vm.loading -> item {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            }
-            vm.activity.isEmpty() && vm.error != null -> item {
-                Message("Couldn't load recent activity", vm.error, "Try again" to { vm.start() })
-            }
-            vm.activity.isEmpty() -> item { Message("No submissions yet", "New student submissions will show up here.", null) }
-            else -> items(vm.activity, key = { "${it.className}|${it.studentNo}|${it.task}|${it.day}" }) { a ->
-                ActivityRow(a) { onOpen(a.className, a.studentNo) }
-            }
-        }
-        item { Box(Modifier.padding(8.dp)) }
-    }
-}
-
-@Composable
-private fun Welcome(name: String, waiting: Int) {
-    val now = Calendar.getInstance()
-    val date = "${DAYS[now.get(Calendar.DAY_OF_WEEK) - 1]}, ${now.get(Calendar.DAY_OF_MONTH)} ${MONTHS[now.get(Calendar.MONTH)]}"
-    Column(
-        Modifier
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp)
-            .fillMaxWidth()
-            .background(Brand, RoundedCornerShape(16.dp))
-            .padding(18.dp),
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("activityList"),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(date, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
-        Text(
-            "Welcome back${if (name.isNotBlank()) ", $name" else ""} 👋",
-            color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-        Text(
-            when (waiting) {
-                0 -> "No submissions waiting for you."
-                1 -> "1 photo is waiting for you to check."
-                else -> "$waiting photos are waiting for you to check."
-            },
-            color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp).testTag("homeWaiting"),
-        )
-    }
-}
-
-@Composable
-private fun Heading(text: String) {
-    Text(
-        text.uppercase(), color = Muted, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.5.sp,
-        modifier = Modifier.padding(start = 16.dp, top = 10.dp),
-    )
-}
-
-@Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier
-            .padding(horizontal = 12.dp)
-            .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) { content() }
-}
-
-/** The top three side by side: medal, first name, class and XP. */
-@Composable
-private fun Champions(list: List<Champion>) {
-    Card {
-        list.take(3).forEachIndexed { place, c ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(28.dp).background(MedalColors.getOrElse(place) { Muted }, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${place + 1}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-                Text(
-                    Core.firstName(c.name), color = Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Text(classLabel(c.className), color = Muted, fontSize = 12.sp)
-                Text("${c.xp} XP", color = Brand, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+        when {
+            vm.loading -> item { Loading("Loading new photos") }
+            vm.activity.isEmpty() && vm.error != null -> item { Message("Could not load the photos", vm.error, "Try again" to vm::start) }
+            vm.activity.isEmpty() -> item { Message("No photos yet", "Photos your students send show up here.", null) }
+            else -> items(vm.activity, key = { "${it.className}|${it.studentNo}|${it.task}|${it.day}" }) { a ->
+                Group("", listOf { ActivityRow(a) { onOpen(a.className, a.studentNo) } })
             }
         }
     }
@@ -171,29 +136,17 @@ private fun Champions(list: List<Champion>) {
 
 @Composable
 private fun ActivityRow(a: Activity, onClick: () -> Unit) {
-    Card(Modifier.clickable(onClick = onClick).testTag("activity")) {
-        Box(Modifier.size(38.dp).background(Brand.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
-            Text(Core.initials(a.studentName), color = Brand, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(a.studentName, color = Ink, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val photos = if (a.photos == 1) "1 photo" else "${a.photos} photos"
-            Text(
-                "${classLabel(a.className)} · sent ${Core.taskLabel(a.task)} · $photos",
-                color = Muted, fontSize = 13.sp, maxLines = 2,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(timeLabel(a.time), color = Muted, fontSize = 12.sp, modifier = Modifier.testTag("activityTime"))
-            val (label, fg, bg) = when (a.status) {
-                PENDING -> Triple("Waiting", Warn, WarnSoft)
-                REJECTED -> Triple("Sent back", Bad, BadSoft)
-                else -> Triple("Approved", Good, GoodSoft)
+    ListLine(
+        a.studentName, "${classLabel(a.className)}, ${photos(a.photos)}\n${Core.taskLabel(a.task)}",
+        Modifier.testTag("activity"), onClick, start = { Avatar(Core.initials(a.studentName)) },
+    ) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            when (a.status) {
+                PENDING -> Chip("Waiting", WarnSoft, Warn)
+                REJECTED -> Chip("Sent back", BadSoft, Bad)
+                else -> Chip("Approved", GoodSoft, Good)
             }
-            Text(
-                label, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp).background(bg, RoundedCornerShape(99.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
+            Text(timeLabel(a.time), color = Muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag("activityTime"))
         }
     }
 }

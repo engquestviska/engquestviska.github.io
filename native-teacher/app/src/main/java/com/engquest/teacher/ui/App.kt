@@ -4,44 +4,41 @@ import android.Manifest
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -52,44 +49,47 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.engquest.teacher.AppGraph
+import com.engquest.teacher.data.LoginReset
 import com.engquest.teacher.domain.ClassInfo
 import com.engquest.teacher.domain.Classes
 import com.engquest.teacher.ui.attendance.AttendanceScreen
 import com.engquest.teacher.ui.home.ActivityScreen
+import com.engquest.teacher.ui.home.Board
 import com.engquest.teacher.ui.home.HomeScreen
 import com.engquest.teacher.ui.home.HomeViewModel
+import com.engquest.teacher.ui.home.LeaderboardScreen
+import com.engquest.teacher.ui.home.LoginSheet
+import com.engquest.teacher.ui.home.studentName
 import com.engquest.teacher.ui.scores.ScoresScreen
 import com.engquest.teacher.ui.submissions.SubmissionLink
 import com.engquest.teacher.ui.submissions.SubmissionsScreen
 import com.engquest.teacher.ui.submissions.SubmissionsViewModel
-import com.engquest.teacher.ui.xp.XpScreen
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import com.engquest.teacher.ui.theme.Bad
 import com.engquest.teacher.ui.theme.Brand
+import com.engquest.teacher.ui.theme.Ink
+import com.engquest.teacher.ui.theme.Line
+import com.engquest.teacher.ui.theme.Muted
+import com.engquest.teacher.ui.theme.PageGrey
+import com.engquest.teacher.ui.xp.XpScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val SEND_NUDGE_MS = 15_000L
-
-private val PageBackground = Color(0xFFF4F5FB)
-private val TabOff = Color(0xFF94A3B8)
 
 /**
  * The bottom-bar tabs; [key] is what the `tab` pref holds. The app opens on Home each time it
@@ -108,7 +108,7 @@ enum class Tab(val key: String, val title: String, val label: String, val icon: 
     }
 }
 
-private enum class ShellSheet { CLASS, FAILED }
+private enum class ShellSheet { CLASS, FAILED, LOGIN }
 
 /**
  * Lets a tab's screen ask the shell to check before the teacher leaves it (another tab,
@@ -132,7 +132,7 @@ fun TeacherApp(graph: AppGraph, link: SubmissionLink? = null, onLinkUsed: () -> 
 
     if (user == null) {
         val note = when {
-            expired -> "Please log in again — your unsent changes are kept."
+            expired -> "Please log in again. Your unsent changes are kept."
             loggedOutHere -> "You are logged out."
             else -> "Log in once. The app remembers you on this phone."
         }
@@ -183,14 +183,13 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
 
     // Home's numbers and the bell's list of uploads (every class), loaded once for the whole shell.
     val feed = remember { HomeViewModel(graph, scope) }
-    LaunchedEffect(feed) { feed.start() }
+    LaunchedEffect(feed) { if (tab != Tab.HOME) feed.start() }
+    LaunchedEffect(feed, tab) { if (tab == Tab.HOME) feed.start() } // fresh numbers each time Home opens
+    LaunchedEffect(submissions, submissions.decided) { feed.judged(submissions.classInfo.id, submissions.decided) }
     var showUploads by rememberSaveable { mutableStateOf(false) }
     // The leaderboard opened from Home (Score or Level), shown over the tab like the uploads list.
-    var board by rememberSaveable { mutableStateOf<com.engquest.teacher.ui.home.Board?>(null) }
+    var board by rememberSaveable { mutableStateOf<Board?>(null) }
     BackHandler(enabled = board != null) { board = null }
-    // The class Chronicle opened from Home, shown over the tab the same way.
-    var chronicle by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = chronicle) { chronicle = false }
     var seenUpload by remember { mutableStateOf(prefs.getLong(AppGraph.KEY_SEEN_UPLOAD, 0L)) }
     val newUploads = feed.newSince(seenUpload)
     fun openUploads() {
@@ -211,12 +210,12 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
 
     // A notification's link (or a tap in the uploads list): that class, the Submissions tab, that student.
     var linkedStudent by remember { mutableStateOf<String?>(null) }
-    fun openSubmission(className: String, studentNo: String) {
+    fun openSubmission(className: String, studentNo: String?) {
         val target = Classes.ALL.firstOrNull { it.id == className } ?: return
         leaveThen {
             sheet = null
             showUploads = false
-            chronicle = false
+            board = null
             classId = target.id
             prefs.edit().putString(AppGraph.KEY_CLASS, target.id).apply()
             tab = Tab.SUBMISSIONS
@@ -268,76 +267,92 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
         if (failed.isEmpty() && sheet == ShellSheet.FAILED) sheet = null
     }
 
+    val host = remember { SheetHost() }
+    val loginReset = remember { LoginReset(graph.api) { graph.session.creds() } }
+
     // The app draws edge to edge, so the keyboard would cover the screen: leave room for it, so the
     // box being typed in scrolls into view above the keyboard.
-    Box(Modifier.fillMaxSize().background(PageBackground)) {
-        Column(Modifier.fillMaxSize().imePadding()) {
-            TopBar(
-                title = if (showUploads) "Recent uploads" else if (board != null) "Leaderboard" else if (chronicle) "Class Chronicle" else tab.title,
-                classLabel = classInfo.label,
-                onClassClick = { sheet = ShellSheet.CLASS },
-                onLogOutClick = { leaveThen { askLogout = true } },
-                newUploads = newUploads,
-                onBell = ::openUploads,
-                onBack = if (showUploads) ({ showUploads = false }) else if (board != null) ({ board = null }) else if (chronicle) ({ chronicle = false }) else null,
-            )
-            graph.updates?.let { checker ->
-                val context = LocalContext.current
-                UpdateBanner(checker) { url, onFailed -> UpdateInstaller(context).start(url, onFailed) }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (showUploads) {
-                    ActivityScreen(feed, ::openSubmission)
-                } else if (board != null) {
-                    com.engquest.teacher.ui.home.LeaderboardScreen(board!!) { action, cls -> graph.repo.load(action, cls) }
-                } else if (chronicle) {
-                    com.engquest.teacher.ui.home.ClassChronicleScreen(classInfo.id) { cls ->
-                        val login = graph.session.creds() ?: throw com.engquest.teacher.data.ApiError.Unauthorized()
-                        graph.api.write("getClassChronicle", mapOf("className" to cls, "username" to login.username, "password" to login.password))
-                    }
-                } else {
-                    TabContent(tab, graph, classInfo, guard, submissions, feed, onLeaderboard = { board = it }, onClassChronicle = { chronicle = true })
-                }
-                // Floats at the top of the page (not in it), so the page doesn't jump when it
-                // appears or goes away, and it never covers the buttons at the bottom.
-                StatusBar(
-                    pending, failed.size, online,
-                    onOpenFailed = { sheet = ShellSheet.FAILED },
-                    modifier = Modifier.align(Alignment.TopCenter),
+    CompositionLocalProvider(LocalSheetHost provides host) {
+        Box(Modifier.fillMaxSize().background(PageGrey)) {
+            Column(Modifier.fillMaxSize().imePadding()) {
+                val over = showUploads || board != null
+                TopBar(
+                    title = if (showUploads) "New photos" else if (board != null) "Ranking" else tab.title,
+                    // Home shows every class, so it has no class to choose.
+                    classLabel = if (over || tab == Tab.HOME) null else classInfo.label,
+                    onClassClick = { sheet = ShellSheet.CLASS },
+                    newUploads = newUploads,
+                    onBell = if (showUploads) null else ::openUploads,
+                    onBack = if (showUploads) ({ showUploads = false }) else if (board != null) ({ board = null }) else null,
                 )
-            }
-            TabBar(tab, badges = mapOf(Tab.SUBMISSIONS to submissions.waiting)) { picked ->
-                if (picked != tab || showUploads || board != null || chronicle) leaveThen {
-                    showUploads = false
-                    board = null
-                    chronicle = false
-                    tab = picked
+                graph.updates?.let { checker ->
+                    val context = LocalContext.current
+                    UpdateBanner(checker) { url, onFailed -> UpdateInstaller(context).start(url, onFailed) }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (showUploads) {
+                        ActivityScreen(feed, ::openSubmission)
+                    } else if (board != null) {
+                        LeaderboardScreen(board!!) { action, cls -> graph.repo.load(action, cls) }
+                    } else when (tab) {
+                        Tab.HOME -> HomeScreen(
+                            feed,
+                            onClass = { cls -> openSubmission(cls, null) },
+                            onLeaderboard = { board = it },
+                            onForgotPassword = { sheet = ShellSheet.LOGIN },
+                            onLogOut = { leaveThen { askLogout = true } },
+                        )
+                        Tab.ATTENDANCE -> AttendanceScreen(graph, classInfo, guard)
+                        Tab.SUBMISSIONS -> SubmissionsScreen(submissions, graph.photos, classInfo, guard)
+                        Tab.XP -> XpScreen(graph, classInfo)
+                        Tab.SCORES -> ScoresScreen(graph, classInfo)
+                    }
+                    // Floats at the top of the page (not in it), so the page doesn't jump when it
+                    // appears or goes away, and it never covers the buttons at the bottom.
+                    StatusBar(
+                        pending, failed.size, online,
+                        onOpenFailed = { sheet = ShellSheet.FAILED },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
+                TabBar(tab, badges = mapOf(Tab.SUBMISSIONS to submissions.waiting)) { picked ->
+                    if (picked != tab || over) leaveThen {
+                        showUploads = false
+                        board = null
+                        tab = picked
+                    }
                 }
             }
-        }
-        when (sheet) {
-            ShellSheet.CLASS -> ClassPicker(
-                selectedId = classId,
-                onPick = { picked ->
-                    if (picked.id == classId) {
-                        sheet = null
-                    } else {
-                        leaveThen {
-                            classId = picked.id
-                            prefs.edit().putString(AppGraph.KEY_CLASS, picked.id).apply()
+            when (sheet) {
+                ShellSheet.CLASS -> ClassPicker(
+                    selectedId = classId,
+                    onPick = { picked ->
+                        if (picked.id == classId) {
                             sheet = null
+                        } else {
+                            leaveThen {
+                                classId = picked.id
+                                prefs.edit().putString(AppGraph.KEY_CLASS, picked.id).apply()
+                                sheet = null
+                            }
                         }
-                    }
-                },
-                onDismiss = { sheet = null },
-            )
-            ShellSheet.FAILED -> FailedSheet(
-                items = failed,
-                onRetry = { graph.outbox.retry(it.id) },
-                onDiscard = { graph.outbox.discard(it.id) },
-                onDismiss = { sheet = null },
-            )
-            null -> Unit
+                    },
+                    onDismiss = { sheet = null },
+                )
+                ShellSheet.FAILED -> FailedSheet(
+                    items = failed,
+                    onRetry = { graph.outbox.retry(it.id) },
+                    onDiscard = { graph.outbox.discard(it.id) },
+                    onDismiss = { sheet = null },
+                )
+                ShellSheet.LOGIN -> LoginSheet(
+                    nameOf = { cls, no -> studentName(graph.repo, cls, no) },
+                    onReset = loginReset::reset,
+                    onDismiss = { sheet = null },
+                )
+                null -> Unit
+            }
+            host.panel?.invoke()
         }
     }
 
@@ -422,165 +437,83 @@ private fun NotificationQuestion(prefs: SharedPreferences) {
     }
 }
 
-/**
- * The selected tab's screen. Each tab is one slot taking the graph and the selected class;
- * [guard] is how a screen holds back leaving it. [submissions] is made by the shell (it feeds
- * the tab badge too).
- */
-@Composable
-fun TabContent(
-    tab: Tab,
-    graph: AppGraph,
-    classInfo: ClassInfo,
-    guard: LeaveGuard,
-    submissions: SubmissionsViewModel,
-    feed: HomeViewModel,
-    onLeaderboard: (com.engquest.teacher.ui.home.Board) -> Unit = {},
-    onClassChronicle: (() -> Unit)? = null,
-) {
-    when (tab) {
-        Tab.HOME -> {
-            val pinReset = remember { com.engquest.teacher.data.PinReset(graph.api) { graph.session.creds() } }
-            HomeScreen(feed, graph.session.savedUsername().orEmpty(), onLeaderboard, onResetPin = pinReset::reset, onClassChronicle = onClassChronicle)
-        }
-        Tab.ATTENDANCE -> AttendanceScreen(graph, classInfo, guard)
-        Tab.SUBMISSIONS -> SubmissionsScreen(submissions, graph.photos, classInfo, guard)
-        Tab.XP -> XpScreen(graph, classInfo)
-        Tab.SCORES -> ScoresScreen(graph, classInfo)
-    }
-}
-
 // ---- Frame ---------------------------------------------------------------------------------
 
 @Composable
 private fun TopBar(
     title: String,
-    classLabel: String,
+    classLabel: String?,
     onClassClick: () -> Unit,
-    onLogOutClick: () -> Unit,
-    newUploads: Int = 0,
-    onBell: () -> Unit = {},
-    onBack: (() -> Unit)? = null,
+    newUploads: Int,
+    onBell: (() -> Unit)?,
+    onBack: (() -> Unit)?,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Brand)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = if (onBack != null) 4.dp else 16.dp, end = 4.dp, top = 10.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = if (onBack != null) 4.dp else 20.dp, end = 8.dp, top = 10.dp, bottom = 8.dp).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (onBack != null) {
             IconButton(onClick = onBack, modifier = Modifier.testTag("pageBack")) {
-                Icon(AppIcons.Back, contentDescription = "Back", tint = Color.White)
+                Icon(AppIcons.Back, contentDescription = "Back", tint = Brand, modifier = Modifier.size(22.dp))
             }
         }
         Text(
-            title,
-            color = Color.White,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).testTag("screenTitle"),
+            title, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = if (onBack != null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.weight(1f).semantics { heading() }.testTag("screenTitle"),
         )
-        if (onBack == null) ClassChip(classLabel, onClassClick)
-        Bell(newUploads, onBell)
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(AppIcons.MoreVertical, contentDescription = "More options", tint = Color.White)
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text("Log out") },
-                    onClick = {
-                        menuOpen = false
-                        onLogOutClick()
-                    },
-                )
-            }
-        }
+        if (classLabel != null) ClassChip(classLabel, onClassClick)
+        if (onBell != null) Bell(newUploads, onBell)
     }
 }
 
 @Composable
 private fun TabBar(selected: Tab, badges: Map<Tab, Int>, onSelect: (Tab) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Color.White).windowInsetsPadding(WindowInsets.navigationBars)) {
-        HorizontalDivider(color = Line)
-        Row(Modifier.fillMaxWidth().height(64.dp).testTag("tabBar")) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFFFAFAFC)).windowInsetsPadding(WindowInsets.navigationBars)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+        Row(Modifier.fillMaxWidth().testTag("tabBar")) {
             Tab.entries.forEach { tab ->
                 val on = tab == selected
-                val color = if (on) Brand else TabOff
+                val color = if (on) Brand else Muted
                 Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
-                        .drawBehind {
-                            if (on) {
-                                val w = size.width * 0.4f
-                                drawRoundRect(
-                                    color = Brand,
-                                    topLeft = Offset((size.width - w) / 2, 0f),
-                                    size = Size(w, 3.dp.toPx()),
-                                    cornerRadius = CornerRadius(3.dp.toPx()),
-                                )
-                            }
-                        },
+                    Modifier.weight(1f).selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) }).heightIn(min = 58.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                 ) {
                     Box {
-                        Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                        Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
                         val count = badges[tab] ?: 0
                         if (count > 0) {
-                            Text(
+                            Badge(
                                 if (count > 99) "99+" else count.toString(),
-                                color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .offset(x = 14.dp, y = (-6).dp)
-                                    .background(Bad, RoundedCornerShape(999.dp))
-                                    .widthIn(min = 18.dp)
-                                    .padding(horizontal = 5.dp, vertical = 1.dp)
-                                    .semantics { contentDescription = "$count waiting" }
-                                    .testTag("tabBadge-${tab.key}"),
+                                Modifier.align(Alignment.TopStart).offset(x = 15.dp, y = (-5).dp)
+                                    .semantics { contentDescription = "$count waiting" }.testTag("tabBadge-${tab.key}"),
                             )
                         }
                     }
-                    Spacer(Modifier.height(3.dp))
-                    Text(tab.label, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(tab.label, color = color, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 1)
                 }
             }
         }
     }
 }
 
-/** The bell: opens the list of recent uploads; the red number is uploads not seen yet. */
+/** A number that is waiting for the teacher. */
+@Composable
+private fun Badge(text: String, modifier: Modifier) = Text(
+    text, color = Color.White, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
+    modifier = modifier.background(Bad, CircleShape).widthIn(min = 18.dp).padding(horizontal = 5.dp, vertical = 2.dp),
+)
+
+/** The bell: opens the list of new photos; the red number is photos not seen yet. */
 @Composable
 private fun Bell(count: Int, onClick: () -> Unit) {
     Box {
         IconButton(onClick = onClick, modifier = Modifier.testTag("bell")) {
-            Icon(AppIcons.Bell, contentDescription = "Recent uploads", tint = Color.White)
+            Icon(AppIcons.Bell, contentDescription = "New photos", tint = Brand, modifier = Modifier.size(24.dp))
         }
-        if (count > 0) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = (-4).dp, y = 4.dp)
-                    .size(18.dp)
-                    .background(Bad, CircleShape)
-                    .testTag("bellCount"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(if (count > 9) "9+" else "$count", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-            }
-        }
+        if (count > 0) Badge(if (count > 9) "9+" else "$count", Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 3.dp).testTag("bellCount"))
     }
 }

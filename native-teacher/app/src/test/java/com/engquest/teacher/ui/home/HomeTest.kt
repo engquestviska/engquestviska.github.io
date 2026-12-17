@@ -1,11 +1,11 @@
 package com.engquest.teacher.ui.home
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import android.content.Context
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -28,9 +28,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.util.Calendar
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp")
 class HomeTest {
     @get:Rule
     val compose = createComposeRule()
@@ -124,8 +126,8 @@ class HomeTest {
         compose.waitForText("2 photos are waiting")
         compose.onNodeWithTag("homeWaiting").assertTextEquals("2 photos are waiting for you to check.")
         showActivity()
-        compose.onNodeWithTag("screenTitle").assertTextEquals("Recent uploads")
-        compose.onNodeWithText("X E-2 · sent C1 Task 2 · 2 photos").assertExists()
+        compose.onNodeWithTag("screenTitle").assertTextEquals("New photos")
+        compose.onNodeWithText("X E-2, 2 photos\nChapter 1, Task 2").assertExists()
         compose.onAllNodesWithText(", 19:42", substring = true).onFirst().assertExists()
         compose.onNodeWithTag("pageBack").performClick()
         compose.onNodeWithTag("screenTitle").assertTextEquals("Home")
@@ -141,5 +143,25 @@ class HomeTest {
         }
         compose.onNodeWithTag("screenTitle").assertTextEquals("Submissions")
         assert(compose.onAllNodesWithText("X E-2", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
+    fun `tapping a class under To check opens its photos`() {
+        open()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("waiting-XE2").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("waiting-XE2").performClick()
+        compose.onNodeWithTag("screenTitle").assertTextEquals("Submissions")
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Dewi Lestari", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `Home counts the photos just approved`() {
+        open()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("waiting-XE2").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("waiting-XE2").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("approve").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("approve").performClick()
+        compose.onNodeWithText("Home").performClick()
+        compose.waitForText("No photos are waiting for you")
     }
 }

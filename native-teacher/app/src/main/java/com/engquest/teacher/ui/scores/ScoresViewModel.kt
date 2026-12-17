@@ -28,9 +28,9 @@ data class ScoreChapter(val id: String, val label: String)
 const val FINAL = "final"
 
 val SCORE_CHAPTERS = listOf(
-    ScoreChapter("4", "Ch 1"),
-    ScoreChapter("5", "Ch 2"),
-    ScoreChapter("6", "Ch 3"),
+    ScoreChapter("4", "Chapter 1"),
+    ScoreChapter("5", "Chapter 2"),
+    ScoreChapter("6", "Chapter 3"),
     ScoreChapter(FINAL, "Final"),
 )
 
@@ -124,7 +124,7 @@ class ScoresViewModel(
     private val drafts = mutableStateMapOf<String, String>()
     private var note by mutableStateOf<ScoreNote?>(null)
 
-    /** Scores saved since this screen opened (the "✓ 12 saved" count). */
+    /** Scores saved since this screen opened (the "12 scores saved" count). */
     var savedCount by mutableIntStateOf(0)
         private set
 
@@ -164,17 +164,17 @@ class ScoresViewModel(
         raw?.let(::parseScoreStudents).orEmpty().sortedBy { it.no.toIntOrNull() ?: Int.MAX_VALUE }
     }
 
-    /** "Chapter 1 · Task 1", "Final scores · ASAS". */
+    /** "Chapter 1, Task 1", "Final scores, ASAS". */
     val heading: String by derivedStateOf {
         val place = if (isFinal) "Final scores" else "Chapter ${(chapter.toIntOrNull() ?: 4) - 3}"
-        column?.let { "$place · ${Core.colLabel(it)}" } ?: place
+        column?.let { "$place, ${Core.colLabel(it)}" } ?: place
     }
 
     /** The line above the list: a problem with what is typed, otherwise the last thing that happened. */
     val status: ScoreNote by derivedStateOf {
         val bad = students.firstNotNullOfOrNull { s ->
             val check = Core.validateScore(drafts[s.no] ?: return@firstNotNullOfOrNull null)
-            if (check.ok) null else "${check.error} · ${Core.firstName(s.name)}"
+            if (check.ok) null else "${check.error}: ${Core.firstName(s.name)}"
         }
         if (bad != null) ScoreNote(bad, isError = true) else note ?: ScoreNote(HINT, isError = false)
     }
@@ -292,9 +292,9 @@ class ScoresViewModel(
         savedCount++
         val seq = ++saveSeq
         justSaved = justSaved + (no to seq)
-        val what = "$first · ${Core.colLabel(col)}" + if (check.value.isEmpty()) " cleared" else " = ${check.value}"
+        val what = "$first, ${Core.colLabel(col)}" + if (check.value.isEmpty()) " cleared" else " = ${check.value}"
         val count = if (savedCount == 1) "1 score saved" else "$savedCount scores saved"
-        note = ScoreNote("✓ Saved $what  ·  $count", isError = false, ok = true)
+        note = ScoreNote("Saved $what. $count", isError = false, ok = true)
         inFlight++
         work.trySend {
             try {

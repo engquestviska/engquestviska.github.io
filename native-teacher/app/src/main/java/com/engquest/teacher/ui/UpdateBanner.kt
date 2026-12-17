@@ -11,9 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,12 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.engquest.teacher.ui.theme.Brand
+import com.engquest.teacher.ui.theme.BrandSoft
+import com.engquest.teacher.ui.theme.Corner
+import com.engquest.teacher.ui.theme.Ink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -155,21 +154,21 @@ fun UpdateBanner(checker: UpdateChecker, onUpdate: (apkUrl: String, onFailed: ()
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp)
-            .background(BrandSoft, RoundedCornerShape(12.dp))
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+            .background(BrandSoft, Corner.button)
             .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
             .testTag("updateBanner"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            if (failed) "The download didn't finish. Please try again." else "New version ${found.versionName} — ${found.notes}",
-            color = Brand,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
+            if (failed) "The download didn't finish. Please try again." else "New version ${found.versionName}: ${found.notes}",
+            color = Ink,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
         )
-        TextButton(
+        Link(
+            if (started) "Downloading…" else "Update",
             onClick = {
                 started = true
                 failed = false
@@ -179,6 +178,6 @@ fun UpdateBanner(checker: UpdateChecker, onUpdate: (apkUrl: String, onFailed: ()
                 }
             },
             enabled = !started,
-        ) { Text(if (started) "Downloading…" else "Update", color = Brand, fontWeight = FontWeight.ExtraBold) }
+        )
     }
 }

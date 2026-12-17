@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,13 +35,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.engquest.teacher.ui.AppIcons
 
 private const val MAX_ZOOM = 5f
 private const val DOUBLE_TAP_ZOOM = 2.5f
@@ -112,13 +113,13 @@ fun PhotoViewer(image: ImageBitmap, onClose: () -> Unit) {
                         .background(Color.White.copy(alpha = 0.18f), CircleShape)
                         .testTag("closeViewer"),
                 ) {
-                    Text("✕", color = Color.White, fontSize = 18.sp, modifier = Modifier.semantics { contentDescription = "Close photo" })
+                    Icon(AppIcons.Close, contentDescription = "Close photo", tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
             Text(
                 "Pinch or double-tap to zoom",
-                color = Color(0xFF94A3B8),
-                fontSize = 12.sp,
+                color = Color(0xFFD1D1D6),
+                style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

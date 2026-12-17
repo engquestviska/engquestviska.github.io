@@ -115,7 +115,11 @@ class Repo(
     }
 
     companion object {
-        private val NEEDS_LOGIN = setOf("getTaskSubmissions", "getSubmissionPhoto")
+        /** Everything the app reads is about students, so it is only for a logged-in teacher. */
+        private val NEEDS_LOGIN = setOf(
+            "getTaskSubmissions", "getSubmissionPhoto", "getClassData", "getAllActiveness",
+            "getChapterScores", "getFinalScores", "getLeaderboard",
+        )
         private val NOT_STORED = setOf("getSubmissionPhoto")
         private val NOT_IN_KEY = setOf("action", "className", "chapter", "username", "password")
 

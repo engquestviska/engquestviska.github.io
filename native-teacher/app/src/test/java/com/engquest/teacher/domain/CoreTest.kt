@@ -142,9 +142,9 @@ class CoreTest {
 
     @Test
     fun taskLabel_spellsOutTaskCodes() {
-        assertEquals("C1 Task 2", Core.taskLabel("C1T2"))
-        assertEquals("C2 Formative", Core.taskLabel("C2F"))
-        assertEquals("C3 Summative", Core.taskLabel("C3S"))
+        assertEquals("Chapter 1, Task 2", Core.taskLabel("C1T2"))
+        assertEquals("Chapter 2, Formative", Core.taskLabel("C2F"))
+        assertEquals("Chapter 3, Summative", Core.taskLabel("C3S"))
         assertEquals("ZZ9", Core.taskLabel("ZZ9"))
     }
 

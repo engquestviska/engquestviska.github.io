@@ -1,5 +1,6 @@
 package com.engquest.teacher.ui
 
+import androidx.compose.ui.test.junit4.createComposeRule
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,12 +16,11 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.engquest.teacher.AppGraph
 import androidx.work.WorkInfo
@@ -46,8 +46,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp")
 class AppShellTest {
     @get:Rule
     val compose = createComposeRule()
@@ -140,7 +142,7 @@ class AppShellTest {
         start { it.getSharedPreferences("ui-test", Context.MODE_PRIVATE).edit().remove("startTab").commit() }
         logIn("teacher", "pw1")
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("screenTitle")).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitForText("No submissions waiting for you")
+        compose.waitForText("No photos are waiting for you")
         compose.onNodeWithTag("screenTitle").assertTextEquals("Home")
         compose.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("tabBar"))).assertIsSelected()
         listOf("Submissions", "XP", "Scores").forEach {
@@ -183,7 +185,7 @@ class AppShellTest {
             it.getSharedPreferences("session-test", Context.MODE_PRIVATE).edit()
                 .putString("username", "teacher").putBoolean("expired", true).commit()
         }
-        compose.onNodeWithText("Please log in again — your unsent changes are kept.").assertIsDisplayed()
+        compose.onNodeWithText("Please log in again. Your unsent changes are kept.").assertIsDisplayed()
         compose.onNodeWithTag("loginUser").assertTextContains("teacher")
     }
 
@@ -196,19 +198,19 @@ class AppShellTest {
         compose.waitForText("3 changes waiting to send")
 
         online.value = false
-        compose.waitForText("offline")
+        compose.waitForText("No internet")
     }
 
     @Test
     fun `failed items show in plain words with retry and discard`() {
         start(signedIn = true)
         addItem(OutboxState.FAILED, "Server error 404.")
-        compose.waitForText("1 not saved — tap to see")
-        compose.onNodeWithText("1 not saved — tap to see").performClick()
+        compose.waitForText("1 not saved. Tap to see")
+        compose.onNodeWithText("1 not saved. Tap to see").performClick()
         compose.onNodeWithText("Attendance for X E-2", substring = true).assertIsDisplayed()
         compose.onNodeWithText("The server couldn't save this (404).").assertIsDisplayed()
-        compose.onNodeWithText("Retry").assertIsDisplayed()
-        compose.onNodeWithText("Discard").performClick()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNodeWithText("Throw away").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("not saved", substring = true).fetchSemanticsNodes().isEmpty() }
     }
 
@@ -217,8 +219,9 @@ class AppShellTest {
         start(signedIn = true)
         addItem(OutboxState.PENDING)
         compose.waitForText("1 change waiting to send")
-        compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Log out").performClick()
+        compose.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("tabBar"))).performClick()
+        compose.onNodeWithTag("home").performScrollToNode(hasTestTag("logOut"))
+        compose.onNodeWithTag("logOut").performClick()
         compose.onNodeWithText("will be lost", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("confirmLogout").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("loginUser")).fetchSemanticsNodes().isNotEmpty() }

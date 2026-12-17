@@ -1,6 +1,7 @@
 package com.engquest.teacher
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,10 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toArgb
 import com.engquest.teacher.ui.TeacherApp
 import com.engquest.teacher.ui.submissions.SubmissionLink
-import com.engquest.teacher.ui.theme.Brand
 import com.engquest.teacher.ui.theme.EngQuestTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,8 +19,8 @@ class MainActivity : ComponentActivity() {
     private var link by mutableStateOf<SubmissionLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // White status-bar icons on the brand top bar.
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Brand.toArgb()))
+        // Dark status-bar icons on the grey page, also when the phone itself is in dark mode.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         // Only a fresh start: after a rotation the link was already opened.
         if (savedInstanceState == null) link = linkFrom(intent)
