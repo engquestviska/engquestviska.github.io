@@ -42,9 +42,9 @@ class RankTest {
     }
 
     @Test fun newPasswordRules() {
-        assertEquals("Use at least 6 characters.", newPasswordProblem("start1", "abc", "abc"))
+        assertEquals("Use at least 6 letters or numbers.", newPasswordProblem("start1", "abc", "abc"))
         assertEquals("The two passwords are not the same.", newPasswordProblem("start1", "abcdef", "abcdeg"))
-        assertEquals("Choose a different password from the one on your slip.", newPasswordProblem("start1", "start1", "start1"))
+        assertEquals("Choose a password that is different from the old one.", newPasswordProblem("start1", "start1", "start1"))
         assertNull(newPasswordProblem("start1", "abcdef", "abcdef"))
     }
 

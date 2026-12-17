@@ -66,6 +66,7 @@ export async function loadLearn() {
   const grade = gradeOf(me().className);
   const keys = [...CHAPTERS.map(String), 'reading', 'video'];
   const res = await bundle([...keys.map((chapter) => ({ action: 'getMaterials', grade, chapter })), { action: 'getVocabulary' }]);
+  if (!me()) throw new Error('Logged out');
   return {
     chapters: CHAPTERS.map((n, i) => list(res[i])),
     reading: list(res[3]),

@@ -1,10 +1,9 @@
 package com.engquest.app.data
 
-import com.engquest.app.domain.Activeness
-import com.engquest.app.domain.Grade
 import com.engquest.app.domain.Parse
 import com.engquest.app.domain.Profile
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -37,29 +36,27 @@ class Repo(
         }
     }
 
-    private fun me(p: Profile) = mapOf("className" to p.classId, "studentNo" to p.studentNo.toString())
+    /** Several reads in one trip, saved on the phone under [name] for [savedBundle]. */
+    suspend fun bundle(name: String, calls: List<Pair<String, Map<String, String>>>): List<JsonObject> {
+        val results = api.bundle(calls)
+        db.cacheDao().put(CacheEntry("bundle:$name", JsonObject(mapOf("results" to JsonArray(results))).toString(), clock()))
+        return results
+    }
+
+    suspend fun savedBundle(name: String): List<JsonObject>? = db.cacheDao().get("bundle:$name")?.let { saved ->
+        runCatching { (Json.parseToJsonElement(saved.json).jsonObject.getValue("results") as JsonArray).map { it.jsonObject } }.getOrNull()
+    }
 
     suspend fun classmates(classId: String) = cached("getStudents", mapOf("className" to classId), Parse::classmates)
-    suspend fun activeness(classId: String): Fresh<List<Activeness>> =
-        activenessList(classId).let { Fresh(it.value.rows, it.fromCache, it.savedAt) }
-    suspend fun activenessList(classId: String) = cached("getAllActiveness", mapOf("className" to classId), Parse::activenessList)
-    suspend fun chapterScores(classId: String, chapter: Int) =
-        cached("getChapterScores", mapOf("className" to classId, "chapter" to chapter.toString()), Parse::chapterScores)
-    suspend fun finalScores(classId: String) = cached("getFinalScores", mapOf("className" to classId), Parse::finalScores)
-    suspend fun classAttendance(p: Profile) = cached("getClassData", me(p), Parse::classAttendance)
-    suspend fun taskStatus(p: Profile) =
-        cached("getTaskStatus", me(p) + ("grade" to p.grade.number), Parse::taskStatus)
-    suspend fun unitNames(grade: Grade) = cached("getUnitNames", mapOf("grade" to grade.number), Parse::unitNames)
-    suspend fun mySubmissions(p: Profile) = cached("getMySubmissions", me(p), Parse::mySubmissions)
-    /** [chapter] is "1".."3" for materials, "assign1".. for assignments, "reading" for Reading. */
-    suspend fun materials(grade: Grade, chapter: String) =
-        cached("getMaterials", mapOf("grade" to grade.number, "chapter" to chapter), Parse::materials)
-    suspend fun vocabulary(p: Profile) = cached("getVocabulary", me(p), Parse::vocabulary)
-    suspend fun strikeCount(p: Profile) =
-        cached("getStudentStrikes", me(p) + ("grade" to p.grade.number), Parse::strikeCount)
-    suspend fun announcement(p: Profile) = cached("getAnnouncement", mapOf("className" to p.classId), Parse::announcement)
-    suspend fun myEvents(p: Profile, beforeId: Long) =
-        cached("getMyEvents", me(p) + (if (beforeId > 0) mapOf("beforeId" to beforeId.toString()) else emptyMap()), Parse::events)
+    suspend fun myEvents(p: Profile, beforeId: Long) = cached(
+        "getMyEvents", mapOf("className" to p.classId, "studentNo" to p.studentNo.toString()) + (if (beforeId > 0) mapOf("beforeId" to beforeId.toString()) else emptyMap()), Parse::events,
+    )
+
+    /** One of the student's own photos, as JPEG or PNG bytes. */
+    suspend fun myPhoto(p: Profile, id: Long): ByteArray {
+        val j = api.read("getMyPhoto", mapOf("className" to p.classId, "studentNo" to p.studentNo.toString(), "id" to id.toString()))
+        return android.util.Base64.decode(j["dataBase64"]?.jsonPrimitive?.contentOrNull.orEmpty(), android.util.Base64.DEFAULT)
+    }
 
     /** True once the semester has ended for [classId] (exempt classes such as XE5 never) and the app
      *  shows EngQuest Chronicle. Any error -> false (normal app). */
@@ -76,13 +73,6 @@ class Repo(
         )
     } catch (e: ApiError) {
         ChronicleStatus()
-    }
-
-    /** True once the teacher has opened My ASAS and [classId] is grade 10. Any error -> false (no card). */
-    suspend fun asasOpen(classId: String, studentNo: Int): Boolean = try {
-        api.read("getMyAsas", mapOf("className" to classId, "studentNo" to studentNo.toString()))["open"]?.jsonPrimitive?.booleanOrNull == true
-    } catch (e: ApiError) {
-        false
     }
 
     /** Writes go straight to the server (no cache); they throw [ApiError] when they could not be saved. */

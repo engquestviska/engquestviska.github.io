@@ -31,7 +31,6 @@ fun testGraph(
     prefs = context.getSharedPreferences("student-test", Context.MODE_PRIVATE).also {
         it.edit().putBoolean("notifyAsked", buzzAsked).commit()
     },
-    legacyPrefs = context.getSharedPreferences("engquest-test", Context.MODE_PRIVATE),
     db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).allowMainThreadQueries().build(),
     online = online,
     scope = scope,

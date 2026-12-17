@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,17 +38,17 @@ fun openDay(iso: String): String = runCatching {
 @Composable
 fun ChronicleBanner(status: ChronicleStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val eq = LocalEq.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier.fillMaxWidth().testTag("chronicle-banner")
             .semantics { role = Role.Button }
             .clip(shape).background(Paper).border(1.5.dp, Ink, shape)
             .clickable(onClick = onOpen).padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
-        Text("ENGQUEST CHRONICLE · SEMESTER 1", color = Ink.copy(alpha = 0.65f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.3.sp)
+        Text("EngQuest Chronicle", color = Ink.copy(alpha = 0.65f), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             if (status.open) "Your semester, wrapped." else "Your semester story is coming.",
-            color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
+            color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
@@ -58,9 +57,9 @@ fun ChronicleBanner(status: ChronicleStatus, onOpen: () -> Unit, modifier: Modif
             color = Ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp),
         )
         Text(
-            if (status.open) "Open my Chronicle →" else "Make my PIN →",
+            if (status.open) "Open my Chronicle" else "Make my PIN",
             color = Paper, style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(99.dp)).background(eq.accent).padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(eq.accent).padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
 }

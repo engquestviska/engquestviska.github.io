@@ -30,18 +30,18 @@ class AuthTest {
 
     @Test fun loggedInReadsArePostsWithTheTokenInTheBodyNotTheLink() = runBlocking {
         val graph = testGraph(context, fake.start(), loggedIn = true)
-        graph.repo.finalScores("XE2")
+        graph.repo.classmates("XE2")
         assertTrue(fake.paths.none { it.contains(TEST_TOKEN) })
-        val body = fake.calls("getFinalScores").single()
+        val body = fake.calls("getStudents").single()
         assertTrue(body.contains("\"token\":\"$TEST_TOKEN\""))
         assertTrue(body.contains("\"className\":\"XE2\""))
     }
 
     @Test fun loggedOutReadsStayPlainGets() = runBlocking {
         val graph = testGraph(context, fake.start())
-        graph.repo.finalScores("XE2")
-        assertTrue(fake.calls("getFinalScores").single().contains("className=XE2"))
-        assertFalse(fake.calls("getFinalScores").single().contains("token"))
+        graph.repo.classmates("XE2")
+        assertTrue(fake.calls("getStudents").single().contains("className=XE2"))
+        assertFalse(fake.calls("getStudents").single().contains("token"))
     }
 
     @Test fun writesCarryTheToken() = runBlocking {
@@ -68,8 +68,8 @@ class AuthTest {
 
     @Test fun needLoginClearsTheTokenAndFailsTheCall() {
         val graph = testGraph(context, fake.start(), loggedIn = true)
-        fake.replies["getFinalScores"] = """{"success":false,"error":"Unauthorized","needLogin":true}"""
-        val e = runCatching { runBlocking { graph.repo.finalScores("XE2") } }.exceptionOrNull()
+        fake.replies["getStudents"] = """{"success":false,"error":"Unauthorized","needLogin":true}"""
+        val e = runCatching { runBlocking { graph.repo.classmates("XE2") } }.exceptionOrNull()
         assertTrue(e is ApiError.Unauthorized)
         assertNull(graph.tokens.get())
         assertTrue(graph.tokens.expired.value)

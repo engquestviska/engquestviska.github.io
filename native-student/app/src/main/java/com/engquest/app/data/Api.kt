@@ -3,6 +3,7 @@ package com.engquest.app.data
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -94,6 +95,23 @@ class Api(baseUrl: String, client: OkHttpClient, private val tokens: TokenStore?
             "authToken" in body -> body
             "token" in body -> body + ("authToken" to JsonPrimitive(t))
             else -> body + ("token" to JsonPrimitive(t))
+        }
+    }
+
+    /**
+     * Several reads in one trip (the server's `batch`). A read an older server does not bundle is asked
+     * for on its own. The answers come back one by one, so an ended login is inside them.
+     */
+    suspend fun bundle(calls: List<Pair<String, Map<String, String>>>): List<JsonObject> {
+        val list = JsonArray(calls.map { (action, p) -> JsonObject(p.mapValues { JsonPrimitive(it.value) } + ("action" to JsonPrimitive(action))) })
+        val results = try {
+            read("batch", mapOf("calls" to list.toString()))["results"] as? JsonArray
+        } catch (e: ApiError.Server) { null }
+        return calls.mapIndexed { i, (action, p) ->
+            val r = results?.getOrNull(i) as? JsonObject
+            if ((r?.get("needLogin") as? JsonPrimitive)?.booleanOrNull == true) { tokens?.expire(); throw ApiError.Unauthorized() }
+            if (r != null && (r["error"] as? JsonPrimitive)?.contentOrNull?.startsWith("Not allowed in batch") != true) r
+            else try { read(action, p) } catch (e: ApiError.Server) { JsonObject(mapOf("error" to JsonPrimitive(e.userMessage))) }
         }
     }
 

@@ -97,18 +97,14 @@ class RepoTest {
         assertFalse(repo.chronicleActive("XE2"))
     }
 
-    @Test fun asasOpenTrueWhenTheServerSaysSo() = runBlocking {
-        server.enqueue(MockResponse().setBody("""{"success":true,"open":true,"result":null,"pgNotes":null}"""))
-        assertTrue(repo.asasOpen("XE2", 7))
-        val url = server.takeRequest().requestUrl!!
-        assertEquals("getMyAsas", url.queryParameter("action"))
-        assertEquals("7", url.queryParameter("studentNo"))
-    }
-
-    @Test fun asasOpenFalseWhenClosedOrOnError() = runBlocking {
-        server.enqueue(MockResponse().setBody("""{"success":true,"open":false}"""))
-        assertFalse(repo.asasOpen("XE2", 7))
-        server.enqueue(MockResponse().setResponseCode(500))
-        assertFalse(repo.asasOpen("XE2", 7))
+    @Test fun aBundleIsSavedForTheNextVisitAndAnOldServerIsAskedOneByOne() = runBlocking {
+        val calls = listOf("getStudentStrikes" to mapOf("studentNo" to "7"), "getVocabulary" to emptyMap())
+        server.enqueue(MockResponse().setBody("""{"success":true,"results":[{"total":2},{"error":"Not allowed in batch: getVocabulary"}]}"""))
+        server.enqueue(MockResponse().setBody("""{"success":true,"total":5}"""))
+        val got = repo.bundle("t", calls)
+        assertEquals("2", got[0]["total"].toString())
+        assertEquals("5", got[1]["total"].toString())
+        assertEquals(got, repo.savedBundle("t"))
+        assertNull(repo.savedBundle("other"))
     }
 }

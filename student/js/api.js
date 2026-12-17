@@ -74,6 +74,8 @@ export async function bundle(calls) {
   const who = { className: me().className, studentNo: me().studentNo };
   const res = await call('batch', { calls: JSON.stringify(calls.map((c) => ({ ...who, ...c }))) });
   const list = (res && res.results) || [];
+  // The answers come back one by one, so an ended login is inside them, not around them.
+  if (session && list.some((r) => r && r.needLogin)) { endSession(); onLoggedOut(); return []; }
   return Promise.all(calls.map((c, i) => {
     const r = list[i];
     if (r && !/^Not allowed in batch/.test(r.error || '')) return r;

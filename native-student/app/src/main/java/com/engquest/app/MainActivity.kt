@@ -10,17 +10,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.engquest.app.ui.ROUTE_TITLES
 import com.engquest.app.ui.StudentApp
-import com.engquest.app.ui.TABS
+import com.engquest.app.ui.screens.linkTarget
 
 class MainActivity : ComponentActivity() {
     /** A notification's page not yet opened (it waits here through the login screen). */
     private var link by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // White status-bar icons over the coloured header band.
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        // Dark status-bar icons on the light page.
+        enableEdgeToEdge(SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) link = linkFrom(intent)
         val graph = (application as GraphOwner).graph
@@ -37,10 +36,10 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_LINK = "link"
 
-        /** The app page a notification points to, or null (only known pages are accepted). */
+        /** The place a notification points to, or null (only known places are accepted). */
         fun linkFrom(intent: Intent?): String? {
             val l = intent?.getStringExtra(EXTRA_LINK)?.trim().orEmpty()
-            return l.takeIf { it in TABS || it in ROUTE_TITLES }
+            return l.takeIf { linkTarget(it) != null }
         }
     }
 }

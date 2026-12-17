@@ -156,7 +156,7 @@ fun UpdateBanner(checker: UpdateChecker, onUpdate: (apkUrl: String, onFailed: ()
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp)
+            .padding(bottom = 14.dp)
             .background(eq.accentSoft, RoundedCornerShape(12.dp))
             .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
             .testTag("updateBanner"),
@@ -164,10 +164,10 @@ fun UpdateBanner(checker: UpdateChecker, onUpdate: (apkUrl: String, onFailed: ()
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            if (failed) "The download didn't finish. Please try again." else "New version ${found.versionName} — ${found.notes}",
+            if (failed) "The download didn't finish. Please try again." else "New version ${found.versionName}. ${found.notes}",
             color = eq.accent,
             fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
         )
         TextButton(
@@ -180,6 +180,6 @@ fun UpdateBanner(checker: UpdateChecker, onUpdate: (apkUrl: String, onFailed: ()
                 }
             },
             enabled = !started,
-        ) { Text(if (started) "Downloading…" else "Update", color = eq.accent, fontWeight = FontWeight.ExtraBold) }
+        ) { Text(if (started) "Downloading" else "Update", color = eq.accent, fontWeight = FontWeight.Medium) }
     }
 }

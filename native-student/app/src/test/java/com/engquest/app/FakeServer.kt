@@ -1,5 +1,9 @@
 package com.engquest.app
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -29,14 +33,21 @@ class FakeServer {
                 val body = request.body.readUtf8()
                 paths += request.path.orEmpty()
                 requests += action to (if (request.method == "POST") body else url.query.orEmpty())
-                val text = replies[action]
-                    ?: FakeServer::class.java.getResource("/fixtures/$action.json")?.readText()
-                    ?: """{"success":true}"""
-                return MockResponse().setBody(text)
+                return MockResponse().setBody(if (action == "batch") batch(body) else reply(action, null))
             }
         }
         server.start()
         return server.url("/exec").toString()
+    }
+
+    /** [chapter] picks a reply set as "getMaterials|assign1" before the plain one. */
+    private fun reply(action: String, chapter: String?): String = chapter?.let { replies["$action|$it"] } ?: replies[action]
+        ?: FakeServer::class.java.getResource("/fixtures/$action.json")?.readText()
+        ?: """{"success":true}"""
+
+    private fun batch(body: String): String {
+        val calls = Json.parseToJsonElement(Json.parseToJsonElement(body).jsonObject.getValue("calls").jsonPrimitive.content).jsonArray.map { it.jsonObject }
+        return calls.joinToString(",", """{"success":true,"results":[""", "]}") { reply(it.getValue("action").jsonPrimitive.content, it["chapter"]?.jsonPrimitive?.content) }
     }
 
     fun calls(action: String) = requests.filter { it.first == action }.map { it.second }

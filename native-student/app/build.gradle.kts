@@ -43,8 +43,8 @@ android {
         applicationId = "com.engquest.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 20
-        versionName = if (chronicleDemo) "2.5.2-test" else "2.5.2"
+        versionCode = 21
+        versionName = if (chronicleDemo) "3.0-test" else "3.0"
         buildConfigField("String", "META_APP_ID", "\"$metaAppId\"")
         buildConfigField("boolean", "CHRONICLE_DEMO", chronicleDemo.toString())
     }
@@ -66,6 +66,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasSigning) signingConfig = signingConfigs.getByName("release")
+        }
+        // "EngQuest Test": pretend students, no internet, installs beside the real app (see src/trial).
+        create("trial") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            matchingFallbacks += "release"
         }
     }
 

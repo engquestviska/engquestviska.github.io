@@ -1,13 +1,26 @@
 package com.engquest.app.ui
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,42 +28,54 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.engquest.app.AppGraph
+import com.engquest.app.BuildConfig
+import com.engquest.app.TestCopy
+import com.engquest.app.data.ChronicleStatus
+import com.engquest.app.data.Student
 import com.engquest.app.domain.Grade
+import com.engquest.app.domain.Material
 import com.engquest.app.domain.Profile
-import com.engquest.app.ui.common.Message
-import com.engquest.app.ui.common.QuestHeader
-import com.engquest.app.ui.home.HomeScreen
+import com.engquest.app.domain.openLink
+import com.engquest.app.ui.chronicle.CHRONICLE_URL
+import com.engquest.app.ui.chronicle.ChronicleBanner
+import com.engquest.app.ui.chronicle.ChronicleScreen
+import com.engquest.app.ui.common.Link
+import com.engquest.app.ui.common.Sheet
 import com.engquest.app.ui.login.LoginScreen
-import com.engquest.app.ui.bell.BellScreen
-import com.engquest.app.ui.learn.LearnScreen
-import com.engquest.app.ui.more.MorePage
-import com.engquest.app.ui.more.MoreScreen
-import kotlinx.coroutines.launch
-import com.engquest.app.ui.learn.MaterialKind
-import com.engquest.app.ui.learn.MaterialsScreen
-import com.engquest.app.ui.learn.VocabScreen
-import com.engquest.app.ui.settings.SettingsScreen
-import com.engquest.app.ui.scores.ScoresScreen
-import com.engquest.app.ui.send.SendScreen
+import com.engquest.app.ui.screens.AttendanceSheet
+import com.engquest.app.ui.screens.HomeScreen
+import com.engquest.app.ui.screens.HowSheet
+import com.engquest.app.ui.screens.LearnScreen
+import com.engquest.app.ui.screens.MarksSheet
+import com.engquest.app.ui.screens.MeScreen
+import com.engquest.app.ui.screens.NewsSheet
+import com.engquest.app.ui.screens.NotificationsSheet
+import com.engquest.app.ui.screens.PasswordSheet
+import com.engquest.app.ui.screens.PointsSheet
+import com.engquest.app.ui.screens.ScoresScreen
+import com.engquest.app.ui.screens.SentPhoto
+import com.engquest.app.ui.screens.TaskSheet
+import com.engquest.app.ui.screens.TasksScreen
+import com.engquest.app.ui.screens.WordSheet
+import com.engquest.app.ui.screens.linkTarget
 import com.engquest.app.ui.shell.BottomBar
+import com.engquest.app.ui.shell.Tab
+import com.engquest.app.ui.theme.Corner
 import com.engquest.app.ui.theme.EqTheme
 import com.engquest.app.ui.theme.LocalEq
-
-/** The five bottom-bar tabs, in order. Every other route opens on top of one of them. */
-val TABS = listOf("home", "scores", "send", "learn", "more")
-
-/** Screen titles for routes reached from Learn / More / the bell. */
-val ROUTE_TITLES = mapOf(
-    "bell" to "What's new", "settings" to "Settings", "levelxp" to "Level / XP", "stats" to "My Statistics",
-    "taskstatus" to "Task Status", "attendance" to "Attendance", "strikes" to "My Strikes",
-    "materials" to "Materials", "assignments" to "Assignments", "reading" to "Reading", "vocab" to "My Vocabulary",
-)
+import kotlinx.coroutines.launch
 
 /**
  * Login first (username + password). Once a student is logged in the app shows; if the server
@@ -63,14 +88,10 @@ fun StudentApp(graph: AppGraph, link: String? = null, onLinkUsed: () -> Unit = {
     val expired by graph.tokens.expired.collectAsState()
     val p = profile
     if (p == null || token == null) {
-        val note = if (expired) "Your login ended. Please log in again." else null
-        LoginScreen(graph.auth, note, onLoggedIn = { ok ->
+        LoginScreen(graph.auth, if (expired) "Please log in again." else null, TestCopy.students, onLoggedIn = { ok ->
             val s = ok.student
-            val grade = Grade.ofClass(s.className)
-            val me = grade?.let { Profile(it, s.className.uppercase(), s.studentNo, s.name) }
-            if (me == null) return@LoginScreen
-            val other = p != null && (p.classId != me.classId || p.studentNo != me.studentNo)
-            if (other) {
+            val me = Grade.ofClass(s.className)?.let { Profile(it, s.className.uppercase(), s.studentNo, s.name) } ?: return@LoginScreen
+            if (p != null && (p.classId != me.classId || p.studentNo != me.studentNo)) {
                 // A different student on this phone: nothing of the last one goes on.
                 graph.scope.launch { graph.sendQueue.clear(); graph.repo.forgetAll() }
                 graph.forgetDevice()
@@ -91,52 +112,60 @@ fun StudentApp(graph: AppGraph, link: String? = null, onLinkUsed: () -> Unit = {
 }
 
 /**
- * The tabs and a simple back stack. Back from an opened page returns to its tab; back from a tab
- * other than Home goes Home; on Home, a second back within 2 seconds closes the app.
+ * The five tabs and one sheet over them. Back closes the sheet, then goes Home; on Home a second
+ * back within 2 seconds closes the app.
  */
 @Composable
 fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: () -> Unit = {}, onLogOut: () -> Unit) {
-    var tab by rememberSaveable { mutableStateOf("home") }
-    var page by rememberSaveable { mutableStateOf<String?>(null) }
-    var lastBackAt by remember { mutableLongStateOf(0L) }
-    var askBuzz by remember { mutableStateOf(!graph.notify.asked) }
     val context = LocalContext.current
-    val askPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { }
+    val scope = rememberCoroutineScope()
+    val student = remember(profile) { Student(graph.repo, profile) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    // "task:C2T1", "marks:2", "news"... kept when Android closes the app behind the camera.
+    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    var words by rememberSaveable { mutableStateOf(false) }
+    var chroniclePage by rememberSaveable { mutableStateOf(false) }
+    var dirty by remember { mutableStateOf(false) }
+    var askClose by remember { mutableStateOf(false) }
+    var askBuzz by remember { mutableStateOf(!graph.notify.asked && !TestCopy.on) }
+    var lastBackAt by remember { mutableLongStateOf(0L) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val sends by graph.sendQueue.observe().collectAsState(initial = emptyList())
+    val queued = sends.map { it.taskKey }.toSet()
+    val holder = rememberSaveableStateHolder()
 
-    fun open(route: String) {
-        if (route in TABS) { tab = route; page = null } else page = route
+    // Once the semester has ended for this class (the server decides), sending and adding words close
+    // and Home shows the Chronicle.
+    var chronicle by remember { mutableStateOf(ChronicleStatus(active = BuildConfig.CHRONICLE_DEMO)) }
+    val closed = chronicle.active
+
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    fun open(address: String) {
+        if (TestCopy.on) toast("This opens in the real app.")
+        else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }.onFailure { toast("No app on this phone can open this.") }
     }
-
-    // Each start re-tells the server about this phone, so a "yes" given while the server was
-    // unreachable (or before its update) still takes effect, and a renumbered student is followed.
-    LaunchedEffect(profile) { if (graph.notify.on || graph.notify.token() != null) graph.syncNotifyPrefs(profile) }
-
-    // A tapped notification opens its page (after login, if the student had to pick their name).
-    LaunchedEffect(link) {
-        if (link != null) { open(link); onLinkUsed() }
+    fun openFile(f: Material) { openLink(f)?.let { open(it) } ?: toast("This file cannot be opened. Tell your teacher.") }
+    fun go(to: String) {
+        val t = Tab.of(to)
+        if (t == null) { sheet = to; return }
+        sheet = null
+        tab = t
     }
+    fun closeSheet(sure: Boolean = false) { if (dirty && !sure) askClose = true else { dirty = false; askClose = false; sheet = null } }
+    fun reload() { scope.launch { student.refresh(); if (tab == Tab.LEARN) student.refreshLearn() } }
 
-    if (askBuzz) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { },
-            title = { androidx.compose.material3.Text("Want a buzz?") },
-            text = { androidx.compose.material3.Text("Get a notification when your task is approved, you get XP, or your teacher posts news. You can change this any time in More › Settings.") },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    askBuzz = false
-                    graph.notify.asked = true
-                    graph.notify.on = true
-                    if (android.os.Build.VERSION.SDK_INT >= 33 && !notificationsAllowed(context)) askPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    graph.syncNotifyPrefs(profile)
-                }) { androidx.compose.material3.Text("Yes, turn on") }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { askBuzz = false; graph.notify.asked = true }) { androidx.compose.material3.Text("Not now") }
-            },
-        )
+    LaunchedEffect(profile) {
+        // Each start re-tells the server about this phone, so a "yes" given without internet still counts.
+        if (graph.notify.on || graph.notify.token() != null) graph.syncNotifyPrefs(profile)
+        if (!chronicle.active) chronicle = graph.repo.chronicleStatus(profile.classId)
     }
+    // Opening the app again, and every finished send, brings fresh data.
+    LifecycleResumeEffect(profile) { scope.launch { student.refresh() }; onPauseOrDispose { } }
+    var sending by remember { mutableStateOf(0) }
+    LaunchedEffect(sends.size) { if (sends.size < sending) student.refresh(); sending = sends.size }
+    LaunchedEffect(tab) { if (tab == Tab.LEARN) student.refreshLearn() }
+    // A tapped notification opens its place.
+    LaunchedEffect(link) { if (link != null) { linkTarget(link)?.let { go(it) }; if (link == "vocab") words = true; onLinkUsed() } }
 
     fun logOut() {
         graph.forgetDevice()
@@ -144,108 +173,90 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
         onLogOut()
     }
 
-    // Once the semester has ended for this class (the server decides; exempt classes such as XE5 keep
-    // everything), Send and My Vocabulary close and Home shows the Chronicle banner. The rest stays.
-    var chronicle by remember { mutableStateOf(com.engquest.app.data.ChronicleStatus(active = com.engquest.app.BuildConfig.CHRONICLE_DEMO)) }
-    LaunchedEffect(profile.classId) { if (!chronicle.active) chronicle = graph.repo.chronicleStatus(profile.classId) }
-    val closed = if (chronicle.active) setOf("send", "vocab") else emptySet()
-    // My ASAS: grade 10 exam result page, shown once the teacher opens it (server setting asas_open).
-    var asasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(profile.classId, profile.studentNo) { asasOpen = graph.repo.asasOpen(profile.classId, profile.studentNo) }
-    LaunchedEffect(closed) {
-        if (tab in closed) tab = "home"
-        if (page in closed) page = null
-    }
-
     BackHandler {
         when {
-            page != null -> page = null
-            tab != "home" -> tab = "home"
-            System.currentTimeMillis() - lastBackAt < 2000 -> (context as? android.app.Activity)?.finish()
-            else -> {
-                lastBackAt = System.currentTimeMillis()
-                Toast.makeText(context, "Press back again to exit", Toast.LENGTH_SHORT).show()
-            }
+            chroniclePage -> chroniclePage = false
+            tab != Tab.HOME -> tab = Tab.HOME
+            System.currentTimeMillis() - lastBackAt < 2000 -> (context as? Activity)?.finish()
+            else -> { lastBackAt = System.currentTimeMillis(); toast("Press back again to close the app") }
         }
     }
 
-    Column(Modifier.fillMaxSize().background(LocalEq.current.bg)) {
-        Box(Modifier.weight(1f)) {
-            // A closed route (from an old notification, say) shows Home instead.
-            val current = (page ?: tab).let { if (it in closed) "home" else it }
-            Box(Modifier.fillMaxSize().testTag("screen-$current")) {
-                when (current) {
-                    "home" -> HomeScreen(graph, profile, onOpen = ::open, chronicle = chronicle, asasOpen = asasOpen)
-                    "send" -> SendScreen(graph, profile)
-                    "scores" -> ScoresScreen(graph, profile)
-                    "learn" -> LearnScreen(onOpen = ::open, showVocab = !chronicle.active)
-                    "more" -> MoreScreen(profile, onOpen = ::open, onLogOut = ::logOut)
-                    "vocab" -> VocabScreen(graph, profile, onBack = { page = null })
-                    "asas" -> Column(Modifier.fillMaxSize()) {
-                        QuestHeader(title = "My ASAS", onBack = { page = null })
-                        com.engquest.app.ui.chronicle.ChronicleScreen(profile, url = com.engquest.app.ui.chronicle.ASAS_URL, token = graph.tokens.get(), onLogOut = ::logOut)
+    Box(Modifier.fillMaxSize().background(LocalEq.current.bg)) {
+        if (chroniclePage) Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Link("Back", { chroniclePage = false }, Modifier.padding(horizontal = 12.dp))
+            ChronicleScreen(profile, url = CHRONICLE_URL + if (BuildConfig.CHRONICLE_DEMO) "?demo=1" else "", token = graph.tokens.get(), onLogOut = ::logOut)
+        } else Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).testTag("screen-${tab.id}")) {
+                holder.SaveableStateProvider(tab.id) {
+                    when (tab) {
+                        Tab.HOME -> HomeScreen(student, queued, ::reload, ::go) {
+                            graph.updates?.let { checker -> UpdateBanner(checker) { url, failed -> UpdateInstaller(context).start(url, failed) } }
+                            if (closed) ChronicleBanner(chronicle, onOpen = { chroniclePage = true }, modifier = Modifier.padding(bottom = 14.dp))
+                        }
+                        Tab.TASKS -> TasksScreen(student, queued, ::reload, ::go, ::openFile)
+                        Tab.SCORES -> ScoresScreen(student, ::reload, ::go)
+                        Tab.LEARN -> LearnScreen(student, words, { words = it }, closed, ::reload, ::go, ::openFile) { student.refreshLearn(); student.refresh(); toast("Added. You got 2 points.") }
+                        Tab.ME -> MeScreen(student, BuildConfig.VERSION_NAME, ::reload, ::go, { open(it) }, ::logOut)
                     }
-                    "chronicle" -> Column(Modifier.fillMaxSize()) {
-                        QuestHeader(title = "Chronicle", onBack = { page = null })
-                        com.engquest.app.ui.chronicle.ChronicleScreen(
-                            profile,
-                            token = graph.tokens.get(),
-                            url = com.engquest.app.ui.chronicle.CHRONICLE_URL + if (com.engquest.app.BuildConfig.CHRONICLE_DEMO) "?demo=1" else "",
-                            onLogOut = ::logOut,
+                }
+            }
+            BottomBar(tab, onTab = { tab = it }, modifier = Modifier.navigationBarsPadding())
+        }
+
+        val current = sheet
+        val d = student.data
+        if (current != null) {
+            val arg = current.substringAfter(':', "")
+            when (current.substringBefore(':')) {
+                "task" -> d?.chapters(queued)?.flatMap { it.tasks }?.firstOrNull { it.key == arg }?.let { t ->
+                    Sheet(t.title, { closeSheet() }) {
+                        TaskSheet(
+                            graph, student, t, sends.firstOrNull { it.taskKey == t.key }, closed, ::openFile, onDirty = { dirty = it },
+                            onSent = { closeSheet(true); toast(if (graph.online.value) "Sending to your teacher." else "Saved. It goes when you have internet.") },
+                            onPhoto = { if (dirty) toast("Send your new photos first.") else sheet = "photo:$it:${t.key}" }, refresh = { student.refresh() },
                         )
                     }
-                    "settings" -> {
-                        var asked by remember { mutableStateOf(false) }
-                        val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
-                            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-                        ) { asked = true }
-                        SettingsScreen(
-                            graph, profile, onBack = { page = null },
-                            permissionGranted = { notificationsAllowed(context) },
-                            askPermission = {
-                                if (android.os.Build.VERSION.SDK_INT >= 33 && !asked) launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                else runCatching {
-                                    context.startActivity(
-                                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-                                    )
-                                }
-                            },
-                        )
+                }
+                "photo" -> Sheet("Your photo", { sheet = "task:" + arg.substringAfter(':') }) { SentPhoto(graph, student, arg.substringBefore(':').toLong(), small = false, Modifier.fillMaxWidth().clip(Corner.card)) }
+                "marks" -> if (d != null) Sheet("Chapter $arg", { closeSheet() }) { MarksSheet(d, arg.toInt()) }
+                "how" -> Sheet("How your score is counted", { closeSheet() }) { HowSheet(d?.examName ?: "exam") }
+                "news" -> if (d != null) Sheet("What is new", { closeSheet() }) { NewsSheet(d, ::go) }
+                "points" -> if (d != null) Sheet("Where my points come from", { closeSheet() }) { PointsSheet(d) }
+                "attendance" -> if (d != null) Sheet("Attendance", { closeSheet() }) { AttendanceSheet(d) }
+                "word" -> student.learn?.words?.words?.firstOrNull { it.english == arg }?.let { w -> Sheet(w.english, { closeSheet() }) { WordSheet(student, w) { student.refreshLearn(); student.refresh(); closeSheet(); toast("Saved.") } } }
+                "password" -> Sheet("Change my password", { closeSheet() }) { PasswordSheet(graph, profile) { closeSheet(); toast("Your new password is saved.") } }
+                "settings" -> Sheet("Notifications", { closeSheet() }) {
+                    NotificationsSheet(graph, profile, { notificationsAllowed(context) }) {
+                        if (Build.VERSION.SDK_INT >= 33 && (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
                     }
-                    "bell" -> BellScreen(graph, profile, onBack = { page = null }, onOpen = ::open)
-                    "levelxp", "attendance", "strikes", "taskstatus", "stats" ->
-                        MorePage(graph, profile, current, onBack = { page = null })
-                    "materials", "assignments", "reading" -> MaterialsScreen(
-                        graph, profile,
-                        when (current) { "materials" -> MaterialKind.MATERIALS; "assignments" -> MaterialKind.ASSIGNMENTS; else -> MaterialKind.READING },
-                        onBack = { page = null },
-                        openLink = { link ->
-                            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))) }
-                                .onFailure { Toast.makeText(context, "No app on this phone can open this link.", Toast.LENGTH_SHORT).show() }
-                        },
-                    )
-                    else -> Placeholder(current, onBack = if (page != null) ({ page = null }) else null)
                 }
             }
         }
-        if (page == null) BottomBar(tab, onTab = { tab = it; page = null }, modifier = Modifier.navigationBarsPadding(), hide = closed)
     }
+
+    if (askClose) AlertDialog(
+        onDismissRequest = { askClose = false },
+        title = { Text("Close without sending?") }, text = { Text("The photos you chose will not be sent.") },
+        confirmButton = { Link("Keep them", { askClose = false }) }, dismissButton = { Link("Close", { closeSheet(true) }, danger = true) },
+    )
+    if (askBuzz) AlertDialog(
+        onDismissRequest = { },
+        title = { Text("Get news on your phone?") },
+        text = { Text("Your phone tells you when your teacher checks your work, gives you points or posts news. You can change this in Me.") },
+        confirmButton = {
+            Link("Yes", {
+                askBuzz = false
+                graph.notify.asked = true
+                graph.notify.on = true
+                if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed(context)) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                graph.syncNotifyPrefs(profile)
+            })
+        },
+        dismissButton = { Link("Not now", { askBuzz = false; graph.notify.asked = true }) },
+    )
 }
 
 /** True when Android lets this app show notifications (always before Android 13, which has no question). */
-fun notificationsAllowed(context: android.content.Context): Boolean =
-    androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-
-/** Screens not built yet (internal builds only; 2.0 ships with every screen built). */
-@Composable
-private fun Placeholder(route: String, onBack: (() -> Unit)?) {
-    val title = when (route) {
-        "scores" -> "Scores"; "send" -> "Send a task"; "learn" -> "Learn"; "more" -> "More"
-        else -> ROUTE_TITLES[route] ?: route
-    }
-    Column(Modifier.fillMaxSize()) {
-        QuestHeader(title = title, onBack = onBack)
-        Message("This screen is being built.")
-    }
-}
+fun notificationsAllowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()

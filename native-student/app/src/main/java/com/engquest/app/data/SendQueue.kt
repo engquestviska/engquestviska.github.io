@@ -19,6 +19,7 @@ import java.util.UUID
 
 /** Most photos per task, the same limit as the website and the server. */
 const val MAX_PHOTOS = 10
+private const val LONG_SIDE = 1280
 
 /**
  * Task photo sends that survive no signal and app restarts. Each send keeps one [PhotoSend.rid]
@@ -142,6 +143,11 @@ class PhotoPicks {
 
     fun remove(uri: String) { items.remove(uri) }
     fun clear() = items.clear()
+
+    companion object {
+        /** Keeps the picks when Android closes the app behind the camera. */
+        val Saver = androidx.compose.runtime.saveable.listSaver<PhotoPicks, String>(save = { it.items.toList() }, restore = { l -> PhotoPicks().apply { items.addAll(l) } })
+    }
 }
 
 /** The size a photo is scaled to so its longest side is at most [max] (never scaled up). */
@@ -151,15 +157,15 @@ fun shrinkTo(w: Int, h: Int, max: Int): Pair<Int, Int> {
 }
 
 /**
- * Reads the photo at [uri], scales it to 1000 px on its longest side and saves it as JPEG
- * quality 50 (the website's settings) in [out]. Returns false when the photo cannot be read.
+ * Reads the photo at [uri], scales it to [LONG_SIDE] px on its longest side and saves it as JPEG
+ * quality 60 (the website's settings) in [out]. Returns false when the photo cannot be read.
  */
 fun compressPhoto(context: Context, uri: Uri, out: File): Boolean = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false
     var sample = 1
-    while (bounds.outWidth / (sample * 2) >= 1000 && bounds.outHeight / (sample * 2) >= 1000) sample *= 2
+    while (bounds.outWidth / (sample * 2) >= LONG_SIDE && bounds.outHeight / (sample * 2) >= LONG_SIDE) sample *= 2
     val bmp = context.contentResolver.openInputStream(uri)?.use {
         BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
     } ?: return false
@@ -174,13 +180,13 @@ fun compressPhoto(context: Context, uri: Uri, out: File): Boolean = runCatching 
             }
         } ?: 0f
     }.getOrDefault(0f)
-    val (w, h) = shrinkTo(bmp.width, bmp.height, 1000)
+    val (w, h) = shrinkTo(bmp.width, bmp.height, LONG_SIDE)
     val sized = if (w == bmp.width && h == bmp.height) bmp else Bitmap.createScaledBitmap(bmp, w, h, true)
     val scaled = if (degrees == 0f) sized
         else Bitmap.createBitmap(sized, 0, 0, sized.width, sized.height, android.graphics.Matrix().apply { postRotate(degrees) }, true)
             .also { if (sized !== bmp) sized.recycle() }
     out.parentFile?.mkdirs()
-    out.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 50, it) }
+    out.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 60, it) }
     if (scaled !== bmp) scaled.recycle()
     bmp.recycle()
     true

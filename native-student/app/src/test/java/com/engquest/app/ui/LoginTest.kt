@@ -39,7 +39,7 @@ class LoginTest {
 
     private fun start(note: String? = null) {
         val graph = testGraph(context, fake.start())
-        compose.setContent { LoginScreen(graph.auth, note, onLoggedIn = { done = it }) }
+        compose.setContent { LoginScreen(graph.auth, note) { done = it } }
     }
 
     private fun waitText(t: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
@@ -117,7 +117,7 @@ class LoginTest {
         fake.replies["studentChangePassword"] = """{"success":true,"token":"$TEST_TOKEN"}"""
         start()
         logIn(pass = "starter1")
-        waitText("Choose your own password")
+        waitText("Make your own password")
         assertNull(done)
     }
 
@@ -125,7 +125,7 @@ class LoginTest {
         starterLogin()
         type("new-password", "abc"); type("new-password2", "abc")
         compose.onNodeWithTag("login-button").performClick()
-        waitText("Use at least 6 characters.")
+        waitText("Use at least 6 letters or numbers.")
         type("new-password", "def"); // now "abcdef" vs "abc"
         compose.onNodeWithTag("login-button").performClick()
         waitText("The two passwords are not the same.")
@@ -136,7 +136,7 @@ class LoginTest {
         starterLogin()
         type("new-password", "starter1"); type("new-password2", "starter1")
         compose.onNodeWithTag("login-button").performClick()
-        waitText("Choose a different password from the one on your slip.")
+        waitText("Choose a password that is different from the old one.")
         assertTrue(fake.calls("studentChangePassword").isEmpty())
     }
 

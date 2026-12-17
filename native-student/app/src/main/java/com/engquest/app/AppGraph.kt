@@ -31,15 +31,13 @@ interface GraphOwner {
 }
 
 /**
- * The app's objects, made once. [prefs] holds the profile and small screen choices;
- * [legacyPrefs] is the old 1.8 app's "engquest" file (its saved grade preselects the login).
+ * The app's objects, made once. [prefs] holds the profile and small screen choices.
  */
 class AppGraph(
     val api: Api,
     /** The login token, shared with [api] (which attaches it to every call). */
     val tokens: TokenStore,
     val prefs: SharedPreferences,
-    private val legacyPrefs: SharedPreferences,
     val db: AppDb,
     /** True while the phone has an internet connection. */
     val online: StateFlow<Boolean>,
@@ -92,28 +90,16 @@ class AppGraph(
         notify.asked = false
     }
 
-    /** The grade the old 1.8 app remembered, used once to preselect the login. */
-    @Suppress("unused") fun legacyGrade(): Grade? = Grade.of(legacyPrefs.getString("grade", null))
-
-    /** True when [newestEventId] is newer than what the student last saw in the bell. */
-    fun bellUnread(newestEventId: Long): Boolean = newestEventId > prefs.getLong(KEY_BELL_SEEN, 0L)
-
-    fun markBellSeen(newestEventId: Long) {
-        if (newestEventId > prefs.getLong(KEY_BELL_SEEN, 0L)) prefs.edit().putLong(KEY_BELL_SEEN, newestEventId).apply()
-    }
-
     companion object {
         const val BASE_URL = "https://engquest-api.engquestviska.workers.dev/exec"
-        const val KEY_BELL_SEEN = "bellSeenId"
         /** News sent to a whole grade (the server sends these to topic eq_g<grade>_<kind>). */
         val CLASS_KINDS = listOf("material", "announcement")
         val ALL_TOPICS = listOf("10", "11").flatMap { g -> CLASS_KINDS.map { "eq_g${g}_$it" } }.toSet()
 
         fun create(context: Context): AppGraph = TokenStore.open(context).let { tokens -> AppGraph(
-            api = Api(BASE_URL, OkHttpClient(), tokens),
+            api = Api(BASE_URL, TestCopy.client(context) ?: OkHttpClient(), tokens),
             tokens = tokens,
             prefs = context.getSharedPreferences("student", Context.MODE_PRIVATE),
-            legacyPrefs = context.getSharedPreferences("engquest", Context.MODE_PRIVATE),
             db = AppDb.open(context),
             online = networkStatus(context),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -121,7 +107,7 @@ class AppGraph(
             kickSender = { SendWorker.kick(context) },
             pushToken = { cb -> com.engquest.app.push.Notify.token(cb) },
             topics = { on, off -> com.engquest.app.push.Notify.topics(on, off) },
-            updates = com.engquest.app.ui.UpdateChecker(
+            updates = if (TestCopy.on) null else com.engquest.app.ui.UpdateChecker(
                 com.engquest.app.ui.UpdateChecker.VERSION_URL,
                 com.engquest.app.ui.UpdateChecker.SITE_BASE,
                 BuildConfig.VERSION_CODE,
