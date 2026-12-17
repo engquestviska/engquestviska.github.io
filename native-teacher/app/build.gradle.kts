@@ -78,6 +78,9 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // Compose's test clock may redraw from a background thread and jam, only in tests. A fresh
+            // process for each test class keeps one such jam from failing all the classes after it.
+            all { it.setForkEvery(1); it.maxHeapSize = "1g" }
         }
     }
 }
