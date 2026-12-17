@@ -68,19 +68,19 @@ export function chapterScore(scores) {
 export const todayJakarta = (now = new Date()) => new Date(now.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
 
 // One line per student for the class list.
-export function classRows({ students, classData, tasks, strikes, xp, final }) {
+// openTasks: the tasks this grade has instructions for, so nobody "misses" a task that was never given.
+export function classRows({ students, classData, tasks, strikes, xp, final, openTasks }) {
   const by = (res, pick) => new Map(((res && res.students) || []).map((s) => [String(s.no), pick(s)]));
   const meetings = (classData && classData.meetings) || [];
   const att = by(classData, (s) => {
     const marks = meetings.map((m) => s.attendance['m' + m.number]).filter(Boolean);
     return marks.length ? Math.round((marks.filter((x) => x === 'Present').length / marks.length) * 100) : null;
   });
-  const keys = ((tasks && tasks.taskKeys) || []).filter((k) => /^C[1-3]T[1-3]$/.test(k));
-  const missing = by(tasks, (s) => keys.filter((k) => !s.tasks[k]));
+  const missing = by(tasks, (s) => openTasks.filter((k) => !s.tasks[k]));
   const strikeOf = by(strikes, (s) => s.total), xpOf = by(xp, (s) => s.Total), scoreOf = by(final, (s) => s.calc['Final Score']), examOf = by(final, (s) => Number(s.scores.ASAT) > 0);
   return ((students && students.students) || []).map((s) => {
     const no = String(s.no);
-    return { no: s.no, name: s.name, attendance: att.get(no) ?? null, missing: missing.has(no) ? missing.get(no) : keys, strikes: strikeOf.get(no) || 0, xp: xpOf.get(no) || 0, score: scoreOf.get(no) ?? '', exam: examOf.get(no) || false };
+    return { no: s.no, name: s.name, attendance: att.get(no) ?? null, missing: missing.has(no) ? missing.get(no) : openTasks, strikes: strikeOf.get(no) || 0, xp: xpOf.get(no) || 0, score: scoreOf.get(no) ?? '', exam: examOf.get(no) || false };
   });
 }
 export const SORTS = {

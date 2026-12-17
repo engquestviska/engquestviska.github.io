@@ -35,7 +35,8 @@ test('class list: who needs help comes first', () => {
   const rows = classRows({
     students: { students: [s(1), s(2), s(3)] },
     classData: { meetings: [{ number: 1 }, { number: 2 }], students: [s(1, { attendance: { m1: 'Present', m2: 'Present' } }), s(2, { attendance: { m1: 'Absent', m2: 'Present' } }), s(3, { attendance: {} })] },
-    tasks: { taskKeys: ['C1T1', 'C1T2'], students: [s(1, { tasks: { C1T1: true, C1T2: true } }), s(2, { tasks: { C1T1: true } })] },
+    openTasks: ['C1T1', 'C1T2'],
+    tasks: { taskKeys: ['C1T1', 'C1T2', 'C3T1'], students: [s(1, { tasks: { C1T1: true, C1T2: true } }), s(2, { tasks: { C1T1: true } })] },
     strikes: { students: [s(1, { total: 1 })] }, xp: { students: [s(1, { Total: 30 })] }, final: { students: [s(1, { calc: { 'Final Score': 80 }, scores: { ASAT: 0 } })] },
   });
   assert.deepEqual(rows.map((r) => [r.attendance, r.missing.length, r.strikes]), [[100, 0, 1], [50, 1, 0], [null, 2, 0]]);

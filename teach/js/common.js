@@ -52,9 +52,11 @@ export const classOptions = (current) => ['10', '11'].map((g) => `<optgroup labe
   .map((c) => `<option value="${c}"${c === current ? ' selected' : ''}>${classLabel(c)}</option>`).join('')}</optgroup>`).join('');
 export const classPicker = () => `<label class="pickclass"><span class="sr">Class</span><select data-class>${classOptions(currentClass())}</select></label>`;
 export function onClass(root, fn, leaveOk = () => true) {
-  $('[data-class]', root).addEventListener('change', (e) => {
-    if (!leaveOk()) { e.target.value = currentClass(); return; }
-    write(CLASS, e.target.value);
+  $('[data-class]', root).addEventListener('change', async (e) => {
+    const next = e.target.value;
+    // Nothing may read the new class before the old one is finished with.
+    if (!(await leaveOk())) { e.target.value = currentClass(); return; }
+    write(CLASS, next);
     fn();
   });
 }

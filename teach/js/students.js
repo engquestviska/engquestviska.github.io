@@ -1,7 +1,7 @@
 // Students: the whole class in one list, one student in a sheet, and their logins with printed slips.
-import { level, niceDate } from '../../student/js/logic.js';
+import { level, niceDate, placeFiles } from '../../student/js/logic.js';
 import { $, busy, closeSheet, empty, esc, icon, openSheet, row, toast, value } from '../../student/js/ui.js';
-import { bundle, call, classLabel, classPicker, currentClass, fill, head, onClass, say, sure } from './common.js';
+import { bundle, call, classLabel, classPicker, currentClass, fill, gradeOf, head, onClass, say, sure } from './common.js';
 import { SORTS, classRows } from './logic.js';
 
 let sort = 'no';
@@ -15,10 +15,12 @@ export function students(root) {
   const load = () => {
     const className = currentClass();
     return fill(box, async () => {
-      const [[studentsRes, classData, tasks, xp, final, words], strikes] = await Promise.all([
-        bundle(['getStudents', 'getClassData', 'getAllTasks', 'getAllActiveness', 'getFinalScores', 'getClassVocabulary'].map((action) => ({ action, className }))),
+      const [[studentsRes, classData, tasks, xp, final, words, ...files], strikes] = await Promise.all([
+        bundle([...['getStudents', 'getClassData', 'getAllTasks', 'getAllActiveness', 'getFinalScores', 'getClassVocabulary'].map((action) => ({ action, className })),
+          ...[1, 2, 3].map((n) => ({ action: 'getMaterials', grade: gradeOf(className), chapter: 'assign' + n }))]),
         call('getAllStrikes', { className })]);
-      return { students: studentsRes, classData, tasks, xp, final, words, strikes };
+      const openTasks = files.flatMap((f, c) => placeFiles(f.materials || []).slots.map((x, i) => (x ? `C${c + 1}T${i + 1}` : ''))).filter(Boolean);
+      return { students: studentsRes, classData, tasks, xp, final, words, strikes, openTasks };
     }, (r) => { d = r; rows = classRows(d); draw(); });
   };
 

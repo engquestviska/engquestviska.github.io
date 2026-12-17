@@ -11,7 +11,7 @@ export function scores(root, { guard }) {
   let timer = null, saving = false;
   root.innerHTML = head('Scores', '', classPicker()) + '<div id="tabs"></div><p class="status-line" id="state" role="status"></p><div id="box"></div>';
   const box = $('#box', root), state = $('#state', root);
-  guard(() => waiting.size > 0 || saving);
+  guard(() => waiting.size > 0 || saving, () => done());
   const tabs = () => { $('#tabs', root).innerHTML = segments('page', [['1', 'Chapter 1'], ['2', 'Chapter 2'], ['3', 'Chapter 3'], ['final', 'Final']], page); };
   const tell = (text, bad) => { state.textContent = text; state.classList.toggle('bad', !!bad); };
   const READY = 'Type a score and press Enter. You can also paste a column from Excel.';
@@ -85,7 +85,8 @@ export function scores(root, { guard }) {
     saving = false;
     if (waiting.size) return flush();
   }
-  const done = async () => { for (let i = 0; i < 40 && (waiting.size || saving); i++) { if (!saving) await flush(); await new Promise((r) => setTimeout(r, 150)); } return !waiting.size; };
+  // Finishes the last save before leaving. False only when the server could not be reached.
+  const done = async () => { while (saving) await new Promise((r) => setTimeout(r, 60)); await flush(); return !waiting.size; };
 
   box.addEventListener('change', (e) => {
     const i = e.target;
@@ -120,6 +121,6 @@ export function scores(root, { guard }) {
   // Changing page or class waits for the last save, so a score never lands in the wrong place.
   async function move(fn) { if (!(await done())) { tell('Wait for the internet, your scores are not saved yet.', true); return false; } fn(); load(); return true; }
   root.addEventListener('click', (e) => { const b = e.target.closest('[data-act=page]'); if (b) move(() => { page = b.dataset.id; }); });
-  onClass(root, load, () => { if (waiting.size || saving) { toast('One moment, your last score is still saving.'); flush(); return false; } return true; });
+  onClass(root, load, async () => { const ok = await done(); if (!ok) toast('Your last scores are not saved yet. Check your internet first.'); return ok; });
   load();
 }

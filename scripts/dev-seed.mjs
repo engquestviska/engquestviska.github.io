@@ -49,7 +49,8 @@ export async function seed({ db, act, storage, seedTeacher, createClassAccounts,
 
   for (const grade of ['10', '11']) {
     const names = grade === '10' ? ['Descriptive Text', 'Recount', 'Procedure'] : ['Narrative Text', 'Analytical Exposition', 'Hortatory Exposition'];
-    const file = (chapter, title, link = 'https://drive.google.com/file/d/pretend-file/view') => t('addMaterial', { grade, chapter, title, link, fileType: 'PDF' });
+    let nth = 0; // each file needs its own id, because deleting works by id
+    const file = (chapter, title) => t('addMaterial', { grade, chapter, title, fileId: `pretend-${grade}-${++nth}x`, fileType: 'PDF' });
     for (let i = 1; i <= 3; i++) await file('assign1', `${names[0]}: exercise ${i}`);
     await file('assign2', 'Write about your last holiday');
     await file('assign2', 'Task 2 Fix the wrong verbs');

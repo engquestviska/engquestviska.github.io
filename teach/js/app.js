@@ -17,6 +17,7 @@ const PAGES = [['check', 'Check work', check], ['attendance', 'Attendance', atte
 const DAILY = 4;
 const root = $('#app');
 let dirty = () => false;
+let settle = null; // finishes a save that is on its way
 let shown = '';
 
 const wanted = () => { const id = location.hash.slice(1); return id === 'more' || PAGES.some(([p]) => p === id) ? id : 'check'; };
@@ -34,18 +35,20 @@ function count(n) {
   el.textContent = n;
 }
 
-function open() {
+async function open() {
+  if (shown && wanted() !== shown && dirty() && settle) await settle();
   const id = wanted();
   if (shown && id !== shown && dirty() && !confirm('You have changes that are not saved. Leave this screen?')) { history.replaceState(null, '', '#' + shown); return; }
   closeSheet();
   dirty = () => false;
+  settle = null;
   shown = id;
   // A fresh element each time, so answers for the old screen have nowhere to land.
   const old = $('#screen'), screen = old.cloneNode(false);
   old.replaceWith(screen);
   const page = PAGES.find(([p]) => p === id);
   document.title = (page ? page[1] : 'More') + ' · English Quest teacher';
-  if (page) page[2](screen, { count, guard: (fn) => { dirty = fn; } });
+  if (page) page[2](screen, { count, guard: (fn, finish) => { dirty = fn; settle = finish || null; } });
   else more(screen, { pages: PAGES.slice(DAILY) });
   document.querySelectorAll('.tabs [data-tab]').forEach((a) => {
     const here = a.dataset.tab === id || (a.dataset.tab === 'more' && PAGES.findIndex(([p]) => p === id) >= DAILY);
