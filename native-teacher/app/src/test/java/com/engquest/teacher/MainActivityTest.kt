@@ -89,7 +89,7 @@ class MainActivityLinkTest {
     fun `a link opens Submissions for that class from cold start`() {
         signIn()
         Robolectric.buildActivity(MainActivity::class.java, link("XIF8", "3")).setup()
-        compose.onNodeWithTag("screenTitle").assertTextEquals("Submissions")
+        compose.onNodeWithTag("screenTitle").assertTextEquals("Check work")
         waitForText("XI F-8")
     }
 
@@ -101,7 +101,7 @@ class MainActivityLinkTest {
         compose.onNodeWithTag("screenTitle").assertTextEquals("Home")
         activity.onNewIntent(link("XE4", "9"))
         compose.waitUntil(5_000) {
-            runCatching { compose.onNodeWithTag("screenTitle").assertTextEquals("Submissions") }.isSuccess
+            runCatching { compose.onNodeWithTag("screenTitle").assertTextEquals("Check work") }.isSuccess
         }
         waitForText("X E-4")
     }

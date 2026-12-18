@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -98,7 +100,7 @@ private const val SEND_NUDGE_MS = 15_000L
 enum class Tab(val key: String, val title: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", "Home", AppIcons.Home),
     ATTENDANCE("attendance", "Attendance", "Attendance", AppIcons.Attendance),
-    SUBMISSIONS("submissions", "Submissions", "Submissions", AppIcons.Submissions),
+    SUBMISSIONS("submissions", "Check work", "Check", AppIcons.Submissions),
     XP("xp", "Give XP", "XP", AppIcons.Xp),
     SCORES("scores", "Scores", "Scores", AppIcons.Scores),
     ;
@@ -174,8 +176,8 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
     val scope = rememberCoroutineScope()
     val classInfo = Classes.ALL.first { it.id == classId }
 
-    // Submissions load here, not only on their tab, so the tab badge shows what is waiting.
-    val submissions = remember(classId) { SubmissionsViewModel(graph, classInfo, scope) }
+    // Check work loads here, not only on its tab, so the tab badge shows what is waiting in every class.
+    val submissions = remember { SubmissionsViewModel(graph, scope) }
     DisposableEffect(submissions) {
         submissions.open()
         onDispose { submissions.close() }
@@ -185,7 +187,7 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
     val feed = remember { HomeViewModel(graph, scope) }
     LaunchedEffect(feed) { if (tab != Tab.HOME) feed.start() }
     LaunchedEffect(feed, tab) { if (tab == Tab.HOME) feed.start() } // fresh numbers each time Home opens
-    LaunchedEffect(submissions, submissions.decided) { feed.judged(submissions.classInfo.id, submissions.decided) }
+    LaunchedEffect(submissions, submissions.decided) { feed.judged(SubmissionsViewModel.ALL, submissions.decided) }
     var showUploads by rememberSaveable { mutableStateOf(false) }
     // The leaderboard opened from Home (Score or Level), shown over the tab like the uploads list.
     var board by rememberSaveable { mutableStateOf<Board?>(null) }
@@ -208,30 +210,21 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
         }
     }
 
-    // A notification's link (or a tap in the uploads list): that class, the Submissions tab, that student.
-    var linkedStudent by remember { mutableStateOf<String?>(null) }
+    // A notification's link (or a tap on Home): Check work, with that class's (or student's) work first.
     fun openSubmission(className: String, studentNo: String?) {
-        val target = Classes.ALL.firstOrNull { it.id == className } ?: return
+        if (Classes.ALL.none { it.id == className }) return
         leaveThen {
             sheet = null
             showUploads = false
             board = null
-            classId = target.id
-            prefs.edit().putString(AppGraph.KEY_CLASS, target.id).apply()
             tab = Tab.SUBMISSIONS
-            linkedStudent = studentNo
+            submissions.focus(className, studentNo)
         }
     }
     LaunchedEffect(link) {
         val l = link ?: return@LaunchedEffect
         onLinkUsed()
         openSubmission(l.className, l.studentNo)
-    }
-    LaunchedEffect(submissions, linkedStudent) {
-        linkedStudent?.let {
-            submissions.focus(it)
-            linkedStudent = null
-        }
     }
 
     // Notifications: register this phone after login, and ask once to allow them.
@@ -278,8 +271,8 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
                 val over = showUploads || board != null
                 TopBar(
                     title = if (showUploads) "New photos" else if (board != null) "Ranking" else tab.title,
-                    // Home shows every class, so it has no class to choose.
-                    classLabel = if (over || tab == Tab.HOME) null else classInfo.label,
+                    // Home and Check work show every class, so they have no class to choose.
+                    classLabel = if (over || tab == Tab.HOME || tab == Tab.SUBMISSIONS) null else classInfo.label,
                     onClassClick = { sheet = ShellSheet.CLASS },
                     newUploads = newUploads,
                     onBell = if (showUploads) null else ::openUploads,
@@ -303,7 +296,7 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
                             onLogOut = { leaveThen { askLogout = true } },
                         )
                         Tab.ATTENDANCE -> AttendanceScreen(graph, classInfo, guard)
-                        Tab.SUBMISSIONS -> SubmissionsScreen(submissions, graph.photos, classInfo, guard)
+                        Tab.SUBMISSIONS -> SubmissionsScreen(submissions, graph.photos, guard)
                         Tab.XP -> XpScreen(graph, classInfo)
                         Tab.SCORES -> ScoresScreen(graph, classInfo)
                     }
@@ -315,7 +308,8 @@ private fun AppShell(graph: AppGraph, link: SubmissionLink?, onLinkUsed: () -> U
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
                 }
-                TabBar(tab, badges = mapOf(Tab.SUBMISSIONS to submissions.waiting)) { picked ->
+                // While the keyboard is open (typing a score) the tabs step aside, so the photo keeps the room.
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) TabBar(tab, badges = mapOf(Tab.SUBMISSIONS to submissions.waiting)) { picked ->
                     if (picked != tab || over) leaveThen {
                         showUploads = false
                         board = null

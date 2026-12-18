@@ -2,18 +2,16 @@ package com.engquest.teacher.ui.submissions
 
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.engquest.teacher.AppGraph
 import com.engquest.teacher.data.Repo
-import com.engquest.teacher.domain.ClassInfo
+import com.engquest.teacher.domain.Classes
 import com.engquest.teacher.domain.Core
-import com.engquest.teacher.domain.SubmissionGroup
 import com.engquest.teacher.domain.SubmissionRow
 import com.engquest.teacher.ui.onMain
 import com.engquest.teacher.ui.scores.withScore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -24,22 +22,30 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** Where a notification points: one student's submissions in one class. */
+/** Where a notification points: one student's work in one class. */
 data class SubmissionLink(val className: String, val studentNo: String)
 
+/** The line under the paper: what just happened (with Undo while it can still be taken back), or what is wrong. */
+data class SubNote(val text: String, val isError: Boolean, val undo: (() -> Unit)? = null)
+
 /**
- * One task of the current student still waiting, however many photos it has: one score box each.
- * [place] is the score column ("Chapter 1 Task 1"), or null when the task code has none.
+ * One paper to check: one student's photos of one task, however many there are. One score, one decision.
+ * [place] is its score column ("Chapter 1, Task 1"), or null when the task code has none.
  */
-data class TaskScore(val key: String, val task: String, val place: String?, val photos: Int)
+data class Paper(
+    val key: String,
+    val className: String,
+    val studentNo: String,
+    val studentName: String,
+    val task: String,
+    val photos: List<SubmissionRow>,
+    val place: String?,
+) {
+    val classLabel: String get() = Classes.ALL.firstOrNull { it.id == className }?.label ?: className
+}
 
 /** Typed scores belong to a student's task, not to a photo ("c1t1 " and "C1T1" are the same task). */
 internal fun taskKey(studentNo: String, task: String): String = studentNo + "|" + task.trim().uppercase()
-
-private fun plural(n: Int) = if (n == 1) "1 photo" else "$n photos"
-
-/** The line under the photos: what just happened, or what is wrong. */
-data class SubNote(val text: String, val isError: Boolean)
 
 const val PENDING = "pending"
 const val REVIEWED = "reviewed"
@@ -72,42 +78,46 @@ internal fun withStatus(raw: JsonObject, statuses: Map<String, String>): JsonObj
     return JsonObject(raw + ("submissions" to JsonArray(rows)))
 }
 
+/** The waiting papers of every class, the oldest first, so the work is checked in the order it came in. */
+internal fun waitingPapers(rows: List<SubmissionRow>): List<Paper> =
+    rows.filter { it.status == PENDING }
+        .groupBy { it.className + "|" + taskKey(it.studentNo, it.task) }
+        .map { (key, photos) ->
+            val inOrder = photos.sortedBy { it.subId.toLongOrNull() ?: Long.MAX_VALUE }
+            val first = inOrder.first()
+            val task = first.task.trim()
+            val place = Core.taskToChapterCol(task)?.let { "Chapter ${(it.chapter.toIntOrNull() ?: 4) - 3}, ${it.column}" }
+            Paper(key, first.className, first.studentNo, first.studentName, task, inOrder, place)
+        }
+        .sortedBy { it.photos.first().subId.toLongOrNull() ?: Long.MAX_VALUE }
+
 /**
- * Submissions for one class: one student at a time, their photos, an optional score per task
- * (three photos of one task still get one score),
- * then Approve (or Send back for one photo). The decision shows at once and goes into the
- * outbox, one at a time and in the order made; the saved copy of the list is updated too, so the
- * queue and the tab badge stay right after a reopen while offline.
+ * Check work: one stack of waiting papers from every class. The teacher types a score and presses the
+ * keyboard's tick (or Approve); the decision shows at once, goes into the outbox as one step, and the next
+ * paper comes up. Undo takes it back while it has not left the phone yet.
  */
 class SubmissionsViewModel(
     private val graph: AppGraph,
-    val classInfo: ClassInfo,
     private val scope: CoroutineScope,
 ) {
-    private val cacheKey = Repo.cacheKey("getTaskSubmissions", classInfo.id)
+    private val cacheKey = Repo.cacheKey("getTaskSubmissions", ALL)
     private var raw by mutableStateOf<JsonObject?>(null)
     private var adoptedAt: Long? = null
     private var loader: Job? = null
     private var inFlight = 0
 
-    /** A student a notification asked for, until the list holding them has arrived. */
-    private var linkedNo: String? = null
-
     /** Work for the outbox, run one after another so decisions keep their order. */
     private val work = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
-    /** Scores typed and not yet approved, by [taskKey]. */
-    private val scores = mutableStateMapOf<String, String>()
-    private var selectedNo by mutableStateOf<String?>(null)
+    private var selected by mutableStateOf<String?>(null)
 
     var loading by mutableStateOf(true)
         private set
     var error by mutableStateOf<String?>(null)
         private set
-    var showAll by mutableStateOf(false)
-        private set
-    /** The photo shown for the current student. */
-    var slide by mutableIntStateOf(0)
+
+    /** The score typed for the paper on screen. */
+    var score by mutableStateOf("")
         private set
     var note by mutableStateOf<SubNote?>(null)
         private set
@@ -116,40 +126,25 @@ class SubmissionsViewModel(
 
     private val rows: List<SubmissionRow> by derivedStateOf { raw?.let(::parseSubmissions).orEmpty() }
 
-    /** Photos of this class already judged, by id (Home uses it, so its counts are right at once). */
-    val decided: Map<String, String> by derivedStateOf {
-        rows.filter { it.className == classInfo.id && it.status != PENDING }.associate { it.subId to it.status }
-    }
+    val papers: List<Paper> by derivedStateOf { waitingPapers(rows) }
 
-    val groups: List<SubmissionGroup> by derivedStateOf { Core.groupSubmissions(rows, classInfo.id, showAll) }
+    /** Papers waiting to be checked (the tab badge). */
+    val waiting: Int get() = papers.size
 
-    /** Photos of this class still waiting to be checked (the tab badge). */
-    val waiting: Int by derivedStateOf { rows.count { it.className == classInfo.id && it.status == PENDING } }
+    /** Photos already judged, by id (Home uses it, so its counts are right at once). */
+    val decided: Map<String, String> by derivedStateOf { rows.filter { it.status != PENDING }.associate { it.subId to it.status } }
 
-    val waitingStudents: Int by derivedStateOf { Core.groupSubmissions(rows, classInfo.id, false).size }
+    val current: Paper? by derivedStateOf { papers.firstOrNull { it.key == selected } ?: papers.firstOrNull() }
 
-    val current: SubmissionGroup? by derivedStateOf {
-        groups.firstOrNull { it.studentNo == selectedNo } ?: groups.firstOrNull()
-    }
+    val position: Int get() = current?.let { c -> papers.indexOfFirst { it.key == c.key } } ?: -1
 
-    val position: Int get() = current?.let { c -> groups.indexOfFirst { it.studentNo == c.studentNo } } ?: -1
-
-    val currentItem: SubmissionRow? get() = current?.items?.let { it.getOrNull(slide) ?: it.firstOrNull() }
-
-    /** The current student's waiting tasks, in the order their photos come: one score box each. */
-    val waitingTasks: List<TaskScore> by derivedStateOf {
-        val g = current ?: return@derivedStateOf emptyList()
-        g.items.filter { it.status == PENDING }
-            .groupBy { taskKey(g.studentNo, it.task) }
-            .map { (key, photos) ->
-                val task = photos.first().task.trim()
-                val place = Core.taskToChapterCol(task)?.let { "Chapter ${(it.chapter.toIntOrNull() ?: 4) - 3}, ${it.column}" }
-                TaskScore(key, task, place, photos.size)
-            }
-    }
+    val scoreOk: Boolean get() = Core.validateScore(score).ok
 
     /** True while a typed score would be lost by leaving. */
-    val hasTypedScores: Boolean by derivedStateOf { scores.values.any { it.isNotBlank() } }
+    val hasTypedScore: Boolean get() = score.isNotBlank()
+
+    /** A student a notification asked for, until the list holding them has arrived. */
+    private var linked: Pair<String, String?>? = null
 
     /** Starts sending queued decisions and reading the list (from an effect, never during composition). */
     fun open() {
@@ -164,7 +159,7 @@ class SubmissionsViewModel(
         loading = raw == null
         error = null
         loader = scope.launch {
-            graph.repo.load("getTaskSubmissions", classInfo.id).collect { c ->
+            graph.repo.load("getTaskSubmissions", ALL).collect { c ->
                 val json = c.json
                 // A reply that arrives while decisions are still being queued would undo them on screen.
                 if (json != null && c.savedAt != adoptedAt && inFlight == 0) {
@@ -178,105 +173,100 @@ class SubmissionsViewModel(
         }
     }
 
-    /** Opens [studentNo]'s submissions (from a notification), under All if nothing of theirs is waiting. */
-    fun focus(studentNo: String) {
-        linkedNo = studentNo
+    /** Brings [studentNo]'s waiting work in [className] to the front (a notification); null = that class's first. */
+    fun focus(className: String, studentNo: String?) {
+        linked = className to studentNo
         applyLink(finalTry = false)
     }
 
     private fun applyLink(finalTry: Boolean) {
-        val no = linkedNo ?: return
-        val waitingHere = Core.groupSubmissions(rows, classInfo.id, false).any { it.studentNo == no }
-        val anyHere = waitingHere || Core.groupSubmissions(rows, classInfo.id, true).any { it.studentNo == no }
-        if (anyHere) {
-            if (!waitingHere) showAll = true
-            select(no)
-            linkedNo = null
+        val (cls, no) = linked ?: return
+        val hit = papers.firstOrNull { it.className == cls && (no == null || it.studentNo == no) }
+        if (hit != null) {
+            show(hit.key)
+            linked = null
         } else if (finalTry) {
-            linkedNo = null
+            linked = null
         }
     }
 
-    fun chooseFilter(all: Boolean) {
-        if (all == showAll) return
-        showAll = all
-        selectedNo = null
-        slide = 0
+    private fun show(key: String?) {
+        selected = key
+        score = ""
+    }
+
+    fun type(text: String) {
+        score = text
         note = null
     }
 
-    fun choose(studentNo: String) {
-        select(studentNo)
+    /** The next paper (or the first again after the last), without deciding this one. */
+    fun skip() {
+        if (papers.size < 2) return
+        show(papers[(position + 1) % papers.size].key)
         note = null
-    }
-
-    private fun select(studentNo: String?) {
-        selectedNo = studentNo
-        slide = 0
-    }
-
-    fun showSlide(i: Int) {
-        slide = i
-    }
-
-    fun next() {
-        groups.getOrNull(position + 1)?.let { choose(it.studentNo) }
-    }
-
-    fun typed(key: String): String = scores[key].orEmpty()
-
-    fun type(key: String, text: String) {
-        scores[key] = text
-        note = null
-    }
-
-    fun scoreOk(key: String): Boolean = Core.validateScore(typed(key)).ok
-
-    /** Drops typed scores (the teacher chose to leave without approving). */
-    fun forgetTyped() {
-        scores.clear()
     }
 
     /**
-     * Approves every waiting photo of the current student. For each task, in order: its score (if
-     * one was typed and the task has a score column), the review of each of its photos, then the
-     * task tick. The score also goes into the saved Scores sheet, so Scores shows it at once.
+     * Approves the paper on screen: every photo, its score (when typed and the task has a score column)
+     * and its tick, in one step. The next paper comes up at once.
      */
     fun approve() {
-        val g = current ?: return
-        val before = raw ?: return
-        val pend = g.items.filter { it.status == PENDING }
-        if (pend.isEmpty()) return
-        val tasks = pend.groupBy { taskKey(g.studentNo, it.task) }
-        for ((key, photos) in tasks) {
-            val check = Core.validateScore(typed(key))
-            if (!check.ok) {
-                slide = g.items.indexOf(photos.first())
-                note = SubNote("${check.error} (${Core.taskLabel(photos.first().task)})", isError = true)
-                return
-            }
+        val p = current ?: return
+        val check = Core.validateScore(score)
+        if (!check.ok) {
+            note = SubNote(check.error.orEmpty(), isError = true)
+            return
         }
-        val plan = tasks.map { (key, photos) -> Triple(key, photos, Core.validateScore(typed(key)).value) }
-        val first = Core.firstName(g.studentName)
-        val oldGroups = groups
-        raw = withStatus(before, pend.associate { it.subId to REVIEWED })
-        tasks.keys.forEach { scores.remove(it) }
-        moveOnFrom(g, oldGroups)
-        note = SubNote("Approved ${plural(pend.size)} from $first", isError = false)
+        decide(p, REVIEWED, check.value)
+    }
+
+    /** Sends the paper back: the student sees the task as sent back and sends new photos. */
+    fun sendBack(p: Paper) = decide(p, REJECTED, "")
+
+    private fun decide(p: Paper, status: String, value: String) {
+        val before = raw ?: return
+        val at = position
+        raw = withStatus(before, p.photos.associate { it.subId to status })
+        show(papers.getOrNull(at.coerceAtMost(papers.size - 1))?.key)
+        val first = Core.firstName(p.studentName)
+        val ids = CompletableDeferred<List<Long>>()
+        val what = if (status == REJECTED) "Sent back $first's ${Core.taskLabel(p.task)}" else "Approved $first" + if (value.isNotEmpty()) ", $value" else ""
+        note = SubNote(what, isError = false, undo = { undo(p, status, value, ids) })
         inFlight++
         work.trySend {
-            val queued = mutableSetOf<String>()
             try {
-                try {
-                    for ((_, photos, score) in plan) enqueueApproval(g.studentNo, photos, score) { queued += it }
-                } catch (e: Throwable) {
-                    // The rest never reached the outbox: put them back as waiting, with their scores.
-                    val left = plan.filter { (_, photos, _) -> photos.any { it.subId !in queued } }
-                    val back = left.flatMap { it.second }.filter { it.subId !in queued }.associate { it.subId to PENDING }
-                    scope.onMain {
-                        raw = raw?.let { withStatus(it, back) }
-                        left.forEach { (key, _, score) -> if (score.isNotEmpty()) scores[key] = score }
-                        note = SubNote("Could not approve $first's work. Please try again.", isError = true)
+                ids.complete(enqueue(p, status, value))
+                runCatching { store() }
+            } catch (e: Throwable) {
+                // Nothing was queued: the paper is waiting again.
+                ids.completeExceptionally(e)
+                scope.onMain {
+                    raw = raw?.let { withStatus(it, p.photos.associate { r -> r.subId to PENDING }) }
+                    note = SubNote("Could not save $first's work. Please try again.", isError = true)
+                }
+            } finally {
+                scope.onMain { inFlight-- }
+            }
+        }
+    }
+
+    /** Takes a decision back while it is still waiting on the phone; once sent, it says so instead. */
+    private fun undo(p: Paper, status: String, value: String, ids: CompletableDeferred<List<Long>>) {
+        note = null
+        inFlight++
+        work.trySend {
+            try {
+                val queued = runCatching { ids.await() }.getOrDefault(emptyList())
+                val back = queued.isNotEmpty() && queued.all { graph.outbox.cancelIfPending(it) }
+                scope.onMain {
+                    if (back) {
+                        raw = raw?.let { withStatus(it, p.photos.associate { r -> r.subId to PENDING }) }
+                        show(p.key)
+                        score = if (status == REVIEWED) value else ""
+                        note = SubNote("Undone. ${Core.firstName(p.studentName)}'s work is back.", isError = false)
+                    } else {
+                        note = SubNote("Already sent, so it can't be undone here. Fix the score in Scores.", isError = true)
                     }
                 }
                 runCatching { store() }
@@ -287,122 +277,52 @@ class SubmissionsViewModel(
     }
 
     /**
-     * Sends a whole task back (every waiting photo of it), because the student sends its photos again
-     * together. [item] is any photo of that task.
+     * Queues the decision. A C1T1-style task goes as one step (photos, score and tick together); the
+     * server saves it only if the student has not changed the photos meanwhile, so it gets every photo id
+     * of the task this list knows. Other task codes go photo by photo, as before. Returns the outbox ids.
      */
-    fun sendBack(item: SubmissionRow) {
-        val g = current ?: return
-        val before = raw ?: return
-        if (item.status != PENDING) return
-        val oldGroups = groups
-        val key = taskKey(g.studentNo, item.task)
-        val photos = g.items.filter { it.status == PENDING && taskKey(g.studentNo, it.task) == key }
-        raw = withStatus(before, photos.associate { it.subId to REJECTED })
-        scores.remove(key)
-        if (g.items.none { it.status == PENDING && it !in photos }) moveOnFrom(g, oldGroups)
-        slide = slide.coerceAtMost((current?.items?.size ?: 1) - 1).coerceAtLeast(0)
-        val label = Core.taskLabel(item.task).ifBlank { "photo" }
-        note = SubNote("Sent back: $label", isError = false)
-        inFlight++
-        work.trySend {
-            try {
-                try {
-                    if (!enqueueCheck(g.studentNo, photos.first(), "rejected", "")) {
-                        for (p in photos) graph.outbox.enqueue("reviewTaskSubmission", classInfo.id, mapOf("subId" to p.subId, "decision" to "rejected"))
-                    }
-                } catch (e: Throwable) {
-                    // Nothing was queued: the photo is waiting again.
-                    scope.onMain {
-                        raw = raw?.let { withStatus(it, photos.associate { p -> p.subId to PENDING }) }
-                        note = SubNote("Could not send back $label. Please try again.", isError = true)
-                    }
-                }
-                runCatching { store() }
-            } finally {
-                scope.onMain { inFlight-- }
-            }
-        }
-    }
-
-    /** After finishing [g]: the next student (under Waiting the finished one drops out of the list). */
-    private fun moveOnFrom(g: SubmissionGroup, oldGroups: List<SubmissionGroup>) {
-        val oldPos = oldGroups.indexOfFirst { it.studentNo == g.studentNo }
-        val now = groups
-        val still = now.indexOfFirst { it.studentNo == g.studentNo }
-        val idx = if (still >= 0) minOf(still + 1, now.lastIndex) else minOf(oldPos, now.lastIndex)
-        select(now.getOrNull(idx)?.studentNo)
-    }
-
-    /**
-     * Queues one task's decision as a single write (photos, score and tick together, all or nothing).
-     * The server saves it only if the student has not changed the photos meanwhile, so it gets the ids of
-     * every photo of the task that this list knows. False for a task code the server has no such step for.
-     */
-    private suspend fun enqueueCheck(studentNo: String, photo: SubmissionRow, decision: String, score: String): Boolean {
-        val code = photo.task.trim().uppercase()
-        if (!TASK_CODE.matches(code)) return false
-        val key = taskKey(studentNo, code)
-        val ids = scope.onMain { rows.filter { it.className == classInfo.id && taskKey(it.studentNo, it.task) == key }.map { it.subId } }
-        graph.outbox.enqueue(
-            "checkTask",
-            classInfo.id,
-            mapOf(
-                "studentNo" to studentNo, "taskKey" to code, "decision" to decision, "score" to score,
-                "subIds" to JsonArray(ids.map { JsonPrimitive(it) }).toString(),
-            ),
-        )
-        return true
-    }
-
-    /** Queues one approved task; the photos that made it into the outbox are reported through [reviewed]. */
-    private suspend fun enqueueApproval(
-        studentNo: String,
-        photos: List<SubmissionRow>,
-        score: String,
-        reviewed: (String) -> Unit,
-    ) {
-        val task = photos.first().task.trim()
-        val map = Core.taskToChapterCol(task)
-        val inOne = enqueueCheck(studentNo, photos.first(), "approved", score)
-        if (inOne) photos.forEach { reviewed(it.subId) }
-        if (score.isNotEmpty() && map != null) {
-            if (!inOne) graph.outbox.enqueue(
-                "saveChapterScore",
-                classInfo.id,
-                mapOf(
-                    "className" to classInfo.id,
-                    "chapter" to map.chapter,
-                    "studentNo" to studentNo,
-                    "column" to map.column,
-                    "value" to score,
-                ),
-            )
+    private suspend fun enqueue(p: Paper, status: String, value: String): List<Long> {
+        val code = p.task.uppercase()
+        val decision = if (status == REJECTED) "rejected" else "approved"
+        val map = Core.taskToChapterCol(code)
+        if (status == REVIEWED && value.isNotEmpty() && map != null) {
             // Scores shows its saved copy first: put the score there too, so it is there before the server has it.
-            val key = Repo.cacheKey("getChapterScores", classInfo.id, map.chapter)
-            runCatching {
-                graph.repo.storedJson(key)?.let { graph.repo.putStored(key, withScore(it, studentNo, map.column, score, final = false)) }
+            val key = Repo.cacheKey("getChapterScores", p.className, map.chapter)
+            runCatching { graph.repo.storedJson(key)?.let { graph.repo.putStored(key, withScore(it, p.studentNo, map.column, value, final = false)) } }
+        }
+        if (TASK_CODE.matches(code)) {
+            val known = scope.onMain {
+                rows.filter { it.className == p.className && taskKey(it.studentNo, it.task) == taskKey(p.studentNo, code) }.map { it.subId }
+                    .sortedBy { it.toLongOrNull() ?: Long.MAX_VALUE }
             }
-        }
-        if (inOne) return
-        for (item in photos) {
-            graph.outbox.enqueue("reviewTaskSubmission", classInfo.id, mapOf("subId" to item.subId, "decision" to "approved"))
-            reviewed(item.subId)
-        }
-        if (task.isNotEmpty()) {
-            graph.outbox.enqueue(
-                "saveTaskStatus",
-                classInfo.id,
-                mapOf(
-                    "className" to classInfo.id,
-                    "studentNo" to studentNo,
-                    "tasks" to JsonObject(mapOf(task to JsonPrimitive(true))).toString(),
+            return listOf(
+                graph.outbox.enqueue(
+                    "checkTask", p.className,
+                    mapOf(
+                        "className" to p.className, "studentNo" to p.studentNo, "taskKey" to code, "decision" to decision,
+                        "score" to value, "subIds" to JsonArray(known.map { JsonPrimitive(it) }).toString(),
+                    ),
                 ),
             )
         }
+        val ids = mutableListOf<Long>()
+        for (photo in p.photos) ids += graph.outbox.enqueue("reviewTaskSubmission", p.className, mapOf("subId" to photo.subId, "decision" to decision))
+        if (status == REVIEWED && p.task.isNotEmpty()) {
+            ids += graph.outbox.enqueue(
+                "saveTaskStatus", p.className,
+                mapOf("className" to p.className, "studentNo" to p.studentNo, "tasks" to JsonObject(mapOf(p.task to JsonPrimitive(true))).toString()),
+            )
+        }
+        return ids
     }
 
     private suspend fun store() {
         scope.onMain { raw }?.let { graph.repo.putStored(cacheKey, it) }
+    }
+
+    /** Drops a typed score (the teacher chose to leave without approving). */
+    fun forgetTyped() {
+        score = ""
     }
 
     fun close() {
@@ -410,8 +330,11 @@ class SubmissionsViewModel(
         work.close() // decisions already queued still reach the outbox
     }
 
-    private companion object {
+    companion object {
+        /** The server sends every class for this read; this only names the saved copy. */
+        const val ALL = "ALL"
+
         /** The task codes the server can judge in one step. */
-        val TASK_CODE = Regex("^C[1-3]T[1-3]$")
+        private val TASK_CODE = Regex("^C[1-3]T[1-3]$")
     }
 }

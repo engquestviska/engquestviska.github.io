@@ -11,6 +11,8 @@ plugins {
 // Reads app/google-services.json (Firebase project settings; git-ignored, see FIREBASE-SETUP.md).
 // Until that file exists the app builds without notifications.
 if (file("google-services.json").exists()) apply(plugin = libs.plugins.google.services.get().pluginId)
+// The test copy (".test" id) has no Firebase entry and needs none: it has no notifications.
+tasks.configureEach { if (name == "processTrialGoogleServices") enabled = false }
 
 // Signing passwords live outside the repo. Without this file (CI, other machines)
 // the release build still configures; it is just left unsigned.

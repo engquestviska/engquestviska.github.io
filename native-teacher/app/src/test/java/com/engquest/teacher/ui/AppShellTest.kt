@@ -145,7 +145,7 @@ class AppShellTest {
         compose.waitForText("No photos are waiting for you")
         compose.onNodeWithTag("screenTitle").assertTextEquals("Home")
         compose.onNode(hasText("Home") and hasAnyAncestor(hasTestTag("tabBar"))).assertIsSelected()
-        listOf("Submissions", "XP", "Scores").forEach {
+        listOf("Check", "XP", "Scores").forEach {
             compose.onNode(hasText(it) and hasAnyAncestor(hasTestTag("tabBar"))).assertIsDisplayed()
         }
     }

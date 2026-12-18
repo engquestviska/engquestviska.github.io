@@ -139,9 +139,9 @@ class HomeTest {
         showActivity()
         compose.onAllNodesWithTag("activity").onFirst().performClick()
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("Submissions").fetchSemanticsNodes().size > 1
+            compose.onAllNodesWithText("Check work").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag("screenTitle").assertTextEquals("Submissions")
+        compose.onNodeWithTag("screenTitle").assertTextEquals("Check work")
         assert(compose.onAllNodesWithText("X E-2", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -150,7 +150,7 @@ class HomeTest {
         open()
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("waiting-XE2").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("waiting-XE2").performClick()
-        compose.onNodeWithTag("screenTitle").assertTextEquals("Submissions")
+        compose.onNodeWithTag("screenTitle").assertTextEquals("Check work")
         compose.waitUntil(15_000) { compose.onAllNodesWithText("Dewi Lestari", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
