@@ -266,11 +266,20 @@ fun LearnScreen(s: Student, words: Boolean, onWords: (Boolean) -> Unit, closed: 
     val l = s.learn
     if (l == null) { Spacer(Modifier.height(16.dp)); if (s.learnProblem == null) Loading() else Card(padding = PaddingValues(0.dp)) { Empty("Could not load this page", s.learnProblem.orEmpty(), onRetry) }; return@Page }
     if (words) { if (l.words == null) Card(padding = PaddingValues(0.dp)) { Empty("Could not load your words", "Check your internet.", onRetry) } else Words(s, l.words, closed, go, changed); return@Page }
-    if (l.chapters.all { it.isEmpty() } && l.reading.isEmpty() && l.video.isEmpty()) { Spacer(Modifier.height(16.dp)); Card(padding = PaddingValues(0.dp)) { Empty("No lessons yet", "Slides and files from your teacher will show up here.") }; return@Page }
     @Composable fun files(list: List<Material>, title: String) { if (list.isNotEmpty()) Group(list.map { f -> { Line(f.title, onClick = { openFile(f) }) } }, title) }
+    if (l.chapters.all { it.isEmpty() } && l.reading.isEmpty() && l.video.isEmpty()) { Spacer(Modifier.height(16.dp)); Card(padding = PaddingValues(0.dp)) { Empty("No lessons yet", "Slides and files from your teacher will show up here.") } }
     l.chapters.forEachIndexed { i, list -> files(list, "Chapter ${i + 1}" + (s.data?.unitNames?.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")) }
     files(l.reading, "Reading")
     files(l.video, "Videos")
+    // Last semester stays out of the way: one closed line, opened only on purpose.
+    val old = l.old ?: return@Page
+    var open by rememberSaveable { mutableStateOf(false) }
+    Group(listOf { Line(if (open) "Hide Semester 1 lessons" else "Semester 1 lessons", "${old.count} ${if (old.count == 1) "file" else "files"} from last semester", Modifier.testTag("oldLessons"), onClick = { open = !open }) })
+    if (open) {
+        old.chapters.forEachIndexed { i, list -> files(list, "Semester 1, Chapter ${i + 1}" + (old.names.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")) }
+        files(old.reading, "Semester 1, Reading")
+        files(old.video, "Semester 1, Videos")
+    }
 }
 
 val WORD_TYPES = listOf("noun" to "Noun", "verb" to "Verb", "adjective" to "Adjective", "adverb" to "Adverb", "other" to "Other")

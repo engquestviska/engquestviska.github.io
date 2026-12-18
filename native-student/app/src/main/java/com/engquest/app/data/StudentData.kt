@@ -43,7 +43,12 @@ data class StudentData(
     val attendancePercent: Int? get() = if (attendance.isEmpty()) null else Math.round(attendance.count { it.second == "Present" } * 100f / attendance.size)
 }
 
-data class LearnData(val chapters: List<List<Material>>, val reading: List<Material>, val video: List<Material>, val words: Vocabulary?)
+data class LearnData(val chapters: List<List<Material>>, val reading: List<Material>, val video: List<Material>, val words: Vocabulary?, val old: OldLessons? = null)
+
+/** Last semester's files, shown only when the student opens Learn's closed "Semester 1" section. */
+data class OldLessons(val names: List<String>, val chapters: List<List<Material>>, val reading: List<Material>, val video: List<Material>) {
+    val count get() = chapters.sumOf { it.size } + reading.size + video.size
+}
 
 private typealias Call = Pair<String, Map<String, String>>
 
@@ -91,11 +96,13 @@ internal fun shapeCore(r: List<JsonObject>, p: Profile): StudentData {
 }
 
 private fun learnCalls(p: Profile): List<Call> =
-    listOf("1", "2", "3", "reading", "video").map { "getMaterials" to mapOf("grade" to p.grade.number, "chapter" to it) } + ("getVocabulary" to me(p))
+    listOf("1", "2", "3", "reading", "video").map { "getMaterials" to mapOf("grade" to p.grade.number, "chapter" to it) } + ("getVocabulary" to me(p)) +
+        ("getOldLessons" to mapOf("grade" to p.grade.number))
 
 internal fun shapeLearn(r: List<JsonObject>) = LearnData(
     chapters = r.slice(0..2).map(Parse::materials), reading = Parse.materials(r[3]), video = Parse.materials(r[4]),
     words = if ("error" in r[5]) null else Parse.vocabulary(r[5]),
+    old = r.getOrNull(6)?.let(Parse::oldLessons)?.takeIf { it.count > 0 },
 )
 
 /**

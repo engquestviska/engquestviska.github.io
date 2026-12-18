@@ -84,6 +84,13 @@ object Parse {
 
     fun materials(j: JsonObject) = j.arr("materials").map { Material(it.s("title"), it.s("link"), it.s("fileType"), it.s("addedAt")) }
 
+    /** getOldLessons: the lists come under their own names instead of "materials". */
+    fun oldLessons(j: JsonObject): com.engquest.app.data.OldLessons {
+        fun files(list: List<JsonObject>) = list.map { Material(it.s("title"), it.s("link"), it.s("fileType"), it.s("addedAt")) }
+        val chapters = (j["chapters"] as? kotlinx.serialization.json.JsonArray).orEmpty().map { files((it as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { f -> f as? JsonObject }) }
+        return com.engquest.app.data.OldLessons(j.strings("names"), chapters, files(j.arr("reading")), files(j.arr("video")))
+    }
+
     fun vocabulary(j: JsonObject) = Vocabulary(
         words = j.arr("words").map { VocabWord(it.s("english"), it.s("indonesian"), it.s("type"), it.s("at"), it.s("status")) },
         total = j.i("total"), weekCount = j.i("weekCount"), weeklyCap = j.i("weeklyCap").takeIf { it > 0 } ?: 30,
