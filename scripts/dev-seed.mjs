@@ -69,6 +69,12 @@ export async function seed({ db, act, storage, seedTeacher, createClassAccounts,
   }
   for (const [en, id, type] of [['journey', 'perjalanan', 'noun'], ['brave', 'berani', 'adjective'], ['quickly', 'dengan cepat', 'adverb'], ['borrow', 'meminjam', 'verb']])
     for (const c of ['XE1', 'XIF7']) await db.run([{ sql: 'INSERT INTO vocabulary (student_id, english, meaning, type, added_at) SELECT id, ?, ?, ?, ? FROM students WHERE class_id = ? AND student_no = 7', args: [en, id, type, daysAgo(2), c] }]);
+  // Last semester's files, as the Semester 2 rollover leaves them: only in Learn's closed "Semester 1" section.
+  for (const [grade, names] of [['10', ['Report Text', 'Narrative', 'News Item']], ['11', ['Explanation', 'Discussion', 'Review']]]) {
+    await db.run([{ sql: 'INSERT OR REPLACE INTO settings (key, value) VALUES (?,?)', args: ['unit_names_s1_' + grade, JSON.stringify(names)] }]);
+    for (const [chapter, title] of [['s1:1', names[0] + ' slides'], ['s1:assign1', 'Task 1: ' + names[0]], ['s1:2', names[1] + ' slides'], ['s1:reading', 'Short story: The Old Well']])
+      await db.run([{ sql: 'INSERT INTO materials (grade, chapter, title, link, file_type, added_at) VALUES (?,?,?,?,?,?)', args: [grade, chapter, title, `https://drive.google.com/file/d/pretend-s1-${grade}-${chapter.slice(3)}/view`, 'PDF', '2026-09-01'] }]);
+  }
   await t('setAnnouncement', { title: 'Bring your dictionary', body: 'We will use it in the next meeting. A phone dictionary is fine.', type: 'info', audience: 'both' });
 
   // Work waiting to be checked, from both grades.

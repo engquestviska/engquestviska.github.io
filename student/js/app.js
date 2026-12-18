@@ -177,7 +177,12 @@ const ACTS = {
   task: (b) => openTask(b.dataset.id),
   extra: (b) => { const [c, i] = b.dataset.id.split(':'); openFile(data.chapters[c - 1].extra[i]); },
   read: () => openFile(findTask(state.task).file),
-  file: (b) => { const [k, i] = b.dataset.id.split(':'); openFile((k[0] === 'c' ? state.learn.chapters[k.slice(1)] : state.learn[k])[i]); },
+  file: (b) => {
+    const [key, i] = b.dataset.id.split(':');
+    const from = key[0] === 'o' ? state.learn.old : state.learn, k = key[0] === 'o' ? key.slice(1) : key;
+    openFile((k[0] === 'c' ? from.chapters[k.slice(1)] : from[k])[i]);
+  },
+  old: () => { state.oldOpen = !state.oldOpen; draw(); },
   big: async (b) => {
     const img = b.querySelector('img');
     if (img) { const key = state.task; openSheet('Your photo', `<img class="full" src="${img.src}" alt="Your photo">`, { tall: true, closed: () => openTask(key) }); }

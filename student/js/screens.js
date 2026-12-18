@@ -118,7 +118,13 @@ export function learn(d, s) {
   const files = (arr, key) => arr.map((f, i) => row({ title: f.title, act: 'file', data: `data-id="${key}:${i}"` })).join('');
   const parts = L.chapters.map((arr, i) => (arr.length ? group(files(arr, 'c' + i), `Chapter ${i + 1}${names[i] ? ': ' + names[i] : ''}`) : '')).join('') +
     (L.reading.length ? group(files(L.reading, 'reading'), 'Reading') : '') + (L.video.length ? group(files(L.video, 'video'), 'Videos') : '');
-  return top + (parts ? `<div class="columns">${parts}</div>` : group(empty('No lessons yet', 'Slides and files from your teacher will show up here.')));
+  const O = L.old;
+  const count = O ? O.chapters.reduce((n, a) => n + a.length, 0) + O.reading.length + O.video.length : 0;
+  // Last semester stays out of the way: one closed line, opened only on purpose.
+  const old = !O ? '' : group(row({ title: s.oldOpen ? 'Hide Semester 1 lessons' : 'Semester 1 lessons', sub: count + (count === 1 ? ' file' : ' files') + ' from last semester', act: 'old' })) +
+    (!s.oldOpen ? '' : O.chapters.map((arr, i) => (arr.length ? group(files(arr, 'oc' + i), `Semester 1, Chapter ${i + 1}${O.names[i] ? ': ' + O.names[i] : ''}`) : '')).join('') +
+      (O.reading.length ? group(files(O.reading, 'oreading'), 'Semester 1, Reading') : '') + (O.video.length ? group(files(O.video, 'ovideo'), 'Semester 1, Videos') : ''));
+  return top + (parts ? `<div class="columns">${parts}</div>` : group(empty('No lessons yet', 'Slides and files from your teacher will show up here.'))) + old;
 }
 
 function words(w, s) {

@@ -65,12 +65,14 @@ export async function loadCore() {
 export async function loadLearn() {
   const grade = gradeOf(me().className);
   const keys = [...CHAPTERS.map(String), 'reading', 'video'];
-  const res = await bundle([...keys.map((chapter) => ({ action: 'getMaterials', grade, chapter })), { action: 'getVocabulary' }]);
+  const res = await bundle([...keys.map((chapter) => ({ action: 'getMaterials', grade, chapter })), { action: 'getVocabulary' }, { action: 'getOldLessons', grade }]);
   if (!me()) throw new Error('Logged out');
   return {
     chapters: CHAPTERS.map((n, i) => list(res[i])),
     reading: list(res[3]),
     video: list(res[4]),
     words: res[5] && res[5].success ? res[5] : null,
+    // Last semester's files, shown only when the student opens the closed "Semester 1" section.
+    old: res[6] && res[6].count ? { names: res[6].names || [], chapters: res[6].chapters.map((m) => list({ materials: m })), reading: list({ materials: res[6].reading }), video: list({ materials: res[6].video }) } : null,
   };
 }
