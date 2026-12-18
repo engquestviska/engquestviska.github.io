@@ -88,7 +88,14 @@ class SubmissionsTest {
         server.shutdown()
     }
 
-    private fun show(link: SubmissionLink? = null) = compose.setContent { EngQuestTheme { TeacherApp(graph, link) } }
+    /** Shows the app; without a [link] it opens the first paper from the list, as a tap would. */
+    private fun show(link: SubmissionLink? = null) {
+        compose.setContent { EngQuestTheme { TeacherApp(graph, link) } }
+        if (link == null) {
+            waitFor("paper-XE1|3|C1T1")
+            compose.onNodeWithTag("paper-XE1|3|C1T1").performClick()
+        }
+    }
 
     private fun waitFor(tag: String) =
         compose.waitUntil(WAIT) { compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
@@ -140,6 +147,17 @@ class SubmissionsTest {
         waitFor("scoreBox-C1T2")
         compose.onNodeWithTag("subCount").assertTextContains("1 of 3", substring = true)
         compose.onNodeWithTag("tabBadge-submissions", useUnmergedTree = true).assertTextContains("3")
+    }
+
+    @Test
+    fun `the list shows every class's waiting work, and back returns to it`() {
+        compose.setContent { EngQuestTheme { TeacherApp(graph) } }
+        waitFor("paper-XE2|2|C1T1")
+        waitFor("paper-XE1|5|C9X")
+        compose.onNodeWithTag("paper-XE2|2|C1T1").performClick()
+        who("Dewi Putri")
+        compose.onNodeWithTag("allWork").performClick()
+        waitFor("paperList")
     }
 
     @Test

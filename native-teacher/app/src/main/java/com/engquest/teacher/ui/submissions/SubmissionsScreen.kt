@@ -1,5 +1,6 @@
 package com.engquest.teacher.ui.submissions
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +58,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.engquest.teacher.data.ApiError
 import com.engquest.teacher.data.Photos
+import com.engquest.teacher.domain.Classes
 import com.engquest.teacher.domain.Core
+import com.engquest.teacher.ui.Avatar
+import com.engquest.teacher.ui.Group
+import com.engquest.teacher.ui.ListLine
 import com.engquest.teacher.ui.Btn
 import com.engquest.teacher.ui.ConfirmDialog
 import com.engquest.teacher.ui.Kind
@@ -76,8 +83,8 @@ private val PhotoNote = Color(0xFFD1D1D6)
 private val Dark = Color(0xFF111114)
 
 /**
- * Check work: one paper at a time from every class, the photo as big as the phone allows. The number keys
- * open by themselves; typing a score and pressing the keyboard's tick approves it and the next paper comes up.
+ * Check work: a list of everything waiting in every class; tap one to open it with the photo as big as the
+ * phone allows. Tap the score box, type, and the keyboard's tick approves it and opens the next paper.
  */
 @Composable
 fun SubmissionsScreen(vm: SubmissionsViewModel, photos: Photos, guard: LeaveGuard) {
@@ -98,7 +105,11 @@ fun SubmissionsScreen(vm: SubmissionsViewModel, photos: Photos, guard: LeaveGuar
             Message("Nothing to check", "You are done. New photos from every class show up here.", null)
             vm.note?.let { NoteLine(it) }
         }
-        else -> key(p.key) { PaperView(vm, p, photos) }
+        !vm.opened -> PaperList(vm)
+        else -> {
+            BackHandler(onBack = vm::backToList)
+            key(p.key) { PaperView(vm, p, photos) }
+        }
     }
 }
 
@@ -107,17 +118,16 @@ private fun PaperView(vm: SubmissionsViewModel, p: Paper, photos: Photos) {
     var viewing by remember { mutableStateOf<ImageBitmap?>(null) }
     var askSendBack by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    // The number keys are ready the moment a paper shows (a paper without a score column needs none).
-    LaunchedEffect(Unit) { if (p.place != null) runCatching { focus.requestFocus() } }
 
     // Get the next paper's first photo ready while this one is being checked.
     val next = vm.papers.getOrNull(vm.position + 1)?.photos?.firstOrNull()?.subId
     LaunchedEffect(next) { if (next != null) runCatching { photos.load(next) } }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${vm.position + 1} of ${vm.papers.size} waiting", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).testTag("subCount"))
-            if (vm.papers.size > 1) Link("Skip", vm::skip, Modifier.testTag("skip"))
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Link("‹ All work", vm::backToList, Modifier.testTag("allWork"))
+            Text("${vm.position + 1} of ${vm.papers.size}", color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).testTag("subCount"))
+            if (vm.papers.size > 1) Link("Next ›", vm::skip, Modifier.testTag("skip")) else Box(Modifier.width(72.dp))
         }
         PhotoPager(p, photos, Modifier.weight(1f)) { viewing = it }
         Column(
@@ -160,7 +170,37 @@ private fun PaperView(vm: SubmissionsViewModel, p: Paper, photos: Photos) {
     }
 }
 
-/** The score: typed straight away, and the keyboard's tick approves. */
+/** Everything waiting, by class, the oldest first in each. Tap one to open it. */
+@Composable
+private fun PaperList(vm: SubmissionsViewModel) {
+    val byClass = vm.papers.groupBy { it.className }
+    LazyColumn(Modifier.fillMaxSize().testTag("paperList"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        item {
+            Column {
+                Text("${vm.papers.size} waiting", color = Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 4.dp))
+                vm.note?.let { Box(Modifier.padding(start = 4.dp, top = 6.dp)) { NoteLine(it) } }
+            }
+        }
+        Classes.ALL.filter { it.id in byClass }.forEach { c ->
+            item(key = c.id) {
+                Group(c.label, byClass.getValue(c.id).map { paper ->
+                    {
+                        ListLine(
+                            paper.studentName,
+                            Core.taskLabel(paper.task).ifBlank { "No task" } + ". " + (if (paper.photos.size == 1) "1 photo" else "${paper.photos.size} photos"),
+                            Modifier.testTag("paper-${paper.key}"), onClick = { vm.openPaper(paper.key) },
+                            start = { Avatar(Core.initials(paper.studentName)) },
+                        ) {
+                            paper.photos.last().timestamp.takeIf { it.isNotBlank() }?.let { Text(timeLabel(it), color = Muted, style = MaterialTheme.typography.labelSmall) }
+                        }
+                    }
+                })
+            }
+        }
+    }
+}
+
+/** The score: tap the box for the number keys; the keyboard's tick approves. */
 @Composable
 private fun ScoreBox(vm: SubmissionsViewModel, p: Paper, focus: FocusRequester) {
     val ok = vm.scoreOk

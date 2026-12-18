@@ -111,6 +111,10 @@ class SubmissionsViewModel(
 
     private var selected by mutableStateOf<String?>(null)
 
+    /** True while one paper is open; false shows the list of everything waiting. */
+    var opened by mutableStateOf(false)
+        private set
+
     var loading by mutableStateOf(true)
         private set
     var error by mutableStateOf<String?>(null)
@@ -184,6 +188,7 @@ class SubmissionsViewModel(
         val hit = papers.firstOrNull { it.className == cls && (no == null || it.studentNo == no) }
         if (hit != null) {
             show(hit.key)
+            opened = true
             linked = null
         } else if (finalTry) {
             linked = null
@@ -192,6 +197,19 @@ class SubmissionsViewModel(
 
     private fun show(key: String?) {
         selected = key
+        score = ""
+    }
+
+    /** Opens one paper from the list. */
+    fun openPaper(key: String) {
+        show(key)
+        opened = true
+        note = null
+    }
+
+    /** Back to the list of everything waiting. */
+    fun backToList() {
+        opened = false
         score = ""
     }
 
@@ -228,7 +246,9 @@ class SubmissionsViewModel(
         val before = raw ?: return
         val at = position
         raw = withStatus(before, p.photos.associate { it.subId to status })
+        // The next paper opens by itself; after the last one the list (now empty) shows.
         show(papers.getOrNull(at.coerceAtMost(papers.size - 1))?.key)
+        if (papers.isEmpty()) opened = false
         val first = Core.firstName(p.studentName)
         val ids = CompletableDeferred<List<Long>>()
         val what = if (status == REJECTED) "Sent back $first's ${Core.taskLabel(p.task)}" else "Approved $first" + if (value.isNotEmpty()) ", $value" else ""
@@ -263,6 +283,7 @@ class SubmissionsViewModel(
                     if (back) {
                         raw = raw?.let { withStatus(it, p.photos.associate { r -> r.subId to PENDING }) }
                         show(p.key)
+                        opened = true
                         score = if (status == REVIEWED) value else ""
                         note = SubNote("Undone. ${Core.firstName(p.studentName)}'s work is back.", isError = false)
                     } else {
