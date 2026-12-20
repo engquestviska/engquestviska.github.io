@@ -35,7 +35,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** The first test in a run also pays for starting Robolectric's graphics. */
-private const val WAIT = 15_000L
+private const val WAIT = 30_000L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp")
