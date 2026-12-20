@@ -145,3 +145,5 @@ img[data-t="1"]{transform:rotate(90deg)}img[data-t="2"]{transform:rotate(180deg)
   .inline.name{max-width:520px}
   .people tbody tr:hover td,.people tbody tr:hover th{background:#f7f7fa}
 }
+.class-head{font-size:15px;font-weight:600;margin:14px 4px 6px;color:var(--ink,#1c1c1e)}
+.class-head:first-child{margin-top:4px}

@@ -36,8 +36,15 @@ export function check(root, { count }) {
     $('#tabs', root).innerHTML = segments('worktab', [['wait', waiting ? `Waiting (${waiting})` : 'Waiting'], ['done', 'Checked']], tab);
     const rows = shown();
     list.innerHTML = rows.length
-      ? `<div class="card">${rows.slice(0, 200).map((g) => `<button type="button" class="row" data-id="${g.id}" ${open && open.id === g.id ? 'aria-current="true"' : ''}><span class="row-text"><b>${esc(g.name)}</b><small>${classLabel(g.className)}. Chapter ${g.ch}, Task ${g.n}</small></span>${tab === 'done' ? `<span class="chip ${CHIP[g.status][1]}">${CHIP[g.status][0]}</span>` : `<span class="when">${esc(niceDate(g.sentAt))}</span>`}</button>`).join('')}</div>${rows.length > 200 ? '<p class="note">Showing the newest 200. Pick a class to see more.</p>' : ''}`
+      ? `${byClass(rows.slice(0, 200)).map(([c, list]) => `<h3 class="class-head">${classLabel(c)}</h3><div class="card">${list.map((g) => `<button type="button" class="row" data-id="${g.id}" ${open && open.id === g.id ? 'aria-current="true"' : ''}><span class="row-text"><b>${esc(g.name)}</b><small>${classLabel(g.className)}. Chapter ${g.ch}, Task ${g.n}</small></span>${tab === 'done' ? `<span class="chip ${CHIP[g.status][1]}">${CHIP[g.status][0]}</span>` : `<span class="when">${esc(niceDate(g.sentAt))}</span>`}</button>`).join('')}</div>`).join('')}${rows.length > 200 ? '<p class="note">Showing the newest 200. Pick a class to see more.</p>' : ''}`
       : `<div class="card">${tab === 'wait' ? empty('Nothing to check', only ? 'This class has no waiting work.' : 'You are done. New photos will show up here.') : empty('Nothing checked yet', 'Work you check moves here.')}</div>`;
+  }
+
+  // The list is grouped by class, in the classes' own order, like the phone app.
+  function byClass(rows) {
+    const groups = new Map();
+    for (const g of rows) { if (!groups.has(g.className)) groups.set(g.className, []); groups.get(g.className).push(g); }
+    return [...groups].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
   }
 
   async function show(g) {
@@ -49,7 +56,7 @@ export function check(root, { count }) {
       <h2>${esc(g.name)}</h2><p>${classLabel(g.className)}, number ${g.studentNo}. Chapter ${g.ch}, Task ${g.n}. Sent ${esc(niceDate(g.sentAt).replace(/^(Today|Yesterday)$/, (c) => c.toLowerCase()))}.</p></div>
       <div class="pages">${g.photos.map((id, i) => `<figure data-photo="${id}"><button type="button" class="page" aria-label="Make photo ${i + 1} bigger"><span>Loading photo</span></button><button type="button" class="link" data-turn>Turn the photo</button></figure>`).join('')}</div>
       <form class="judge"><label>Score<input id="mark" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="0-100"></label>
-      <button class="btn">${g.status === 'wait' ? 'Save score' : 'Save again'}</button><button type="button" class="btn danger" data-no>Send back</button><p class="error" role="alert"></p></form>`;
+      <button class="btn">${g.status === 'wait' ? 'Approve' : 'Save again'}</button><button type="button" class="btn danger" data-no>Send back</button><p class="error" role="alert"></p></form>`;
     if (!matchMedia('(min-width:820px)').matches) scrollTo(0, 0);
     g.photos.forEach((id) => photo(id).then((src) => {
       const b = view.querySelector(`[data-photo="${id}"] .page`);
@@ -74,7 +81,8 @@ export function check(root, { count }) {
     const g = open, error = $('.error', view);
     error.textContent = '';
     const score = decision === 'approved' ? readScore($('#mark', view).value) : '';
-    if (score === null || (decision === 'approved' && score === '')) { error.textContent = 'Type a score from 0 to 100.'; $('#mark', view).focus(); return; }
+    // An empty box approves without a score (a task with nothing to mark), as in the phone app.
+    if (score === null) { error.textContent = 'A score is a number from 0 to 100.'; $('#mark', view).focus(); return; }
     const rows = shown(), at = rows.findIndex((x) => x.id === g.id);
     try { await busy(button, 'Saving', () => call('checkTask', { className: g.className, studentNo: g.studentNo, taskKey: g.task, decision, score, subIds: g.photos })); }
     catch (e) {
@@ -84,7 +92,7 @@ export function check(root, { count }) {
     }
     const wasWaiting = g.status === 'wait';
     g.status = decision === 'approved' ? 'done' : 'back';
-    toast(decision === 'approved' ? `${g.name}: ${score} saved.` : `Sent back to ${g.name}.`);
+    toast(decision === 'approved' ? (score === '' ? `${g.name}: approved.` : `${g.name}: ${score} saved.`) : `Sent back to ${g.name}.`);
     show(wasWaiting ? shown()[at] || shown()[0] || null : g);
   }
 
