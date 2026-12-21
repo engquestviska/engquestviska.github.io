@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "4.3.2",
+  "versionCode": 19,
+  "versionName": "5.0",
   "apk": "EngQuestTeacher-k4m8q2zt.apk",
-  "notes": "Chapter scores use the new weights: tasks 20%, Formative 30%, Summative 50%."
+  "notes": "New look. All waiting work is in one list, and you can approve with one tap."
 }
