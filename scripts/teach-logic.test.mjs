@@ -44,3 +44,18 @@ test('class list: who needs help comes first', () => {
   assert.deepEqual(rows.slice().sort(SORTS.score).map((r) => r.no), [1, 2, 3]);
 });
 test('today is the Jakarta date', () => assert.equal(todayJakarta(new Date('2027-01-12T18:00:00Z')), '2027-01-13'));
+
+test('the Excel report: every score as a number, blanks stay blank, days counted', async () => {
+  const { reportRows } = await import('../teach/js/logic.js');
+  const { workbook } = await import('../teach/js/xlsx.js');
+  const final = { students: [{ no: 1, name: "RO'UF & <A>", scores: { ASAT: 74 }, calc: { 'Chapter 1': 87.5, 'Chapter 2': '', 'Chapter 3': '', 'Final Score': 40 } }] };
+  const chapters = [{ students: [{ no: 1, scores: { 'Task 1': 85.5, 'Task 2': '', 'Task 3': 0, Formative: 90, Summative: '88' } }] }, { students: [] }, { students: [] }];
+  const classData = { meetings: [{ number: 1 }, { number: 2 }, { number: 3 }, { number: 4 }], students: [{ no: 1, attendance: { m1: 'Present', m2: 'Permission', m3: 'Absent', m4: '' } }] };
+  const rows = reportRows({ final, chapters, classData, exam: 'ASAT' });
+  assert.equal(rows[0].length, rows[1].length);
+  const at = (h) => rows[1][rows[0].indexOf(h)];
+  assert.deepEqual(['Ch 1 Task 1', 'Ch 1 Task 2', 'Ch 1 Task 3', 'Ch 1 Summative', 'Chapter 1', 'Chapter 2', 'ASAT', 'Final score', 'Present', 'Permit', 'Absent', 'Attendance %'].map(at), [85.5, '', 0, 88, 87.5, '', 74, 40, 1, 1, 1, 33]);
+  const file = workbook([{ name: 'X E-1', rows }, { name: 'XI F-9', rows }]);
+  assert.deepEqual([...file.slice(0, 2)], [80, 75]);
+  if (process.env.XLSX_OUT) (await import('node:fs')).writeFileSync(process.env.XLSX_OUT, file);
+});

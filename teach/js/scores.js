@@ -1,7 +1,8 @@
 // Scores: works like a small spreadsheet. A box saves by itself when you leave it.
-import { $, empty, esc, segments, toast } from '../../student/js/ui.js';
-import { bundle, call, classPicker, currentClass, fill, head, onClass, say } from './common.js';
-import { COLUMNS, chapterScore, placePaste, readPaste, readScore } from './logic.js';
+import { $, busy, empty, esc, segments, toast } from '../../student/js/ui.js';
+import { bundle, call, classLabel, classPicker, currentClass, fill, head, onClass, say } from './common.js';
+import { CLASSES, COLUMNS, chapterScore, placePaste, readPaste, readScore, reportRows, todayJakarta } from './logic.js';
+import { workbook } from './xlsx.js';
 
 let page = '1';
 
@@ -9,7 +10,7 @@ export function scores(root, { guard }) {
   let rows = [], cols = [], exam = 'Exam';
   const waiting = new Map(); // "row,col" -> value not yet on the server
   let timer = null, saving = false;
-  root.innerHTML = head('Scores', '', classPicker()) + '<div id="tabs"></div><p class="status-line" id="state" role="status"></p><div id="box"></div>';
+  root.innerHTML = head('Scores', '', '<button type="button" class="btn quiet" data-excel>Download Excel</button>' + classPicker()) + '<div id="tabs"></div><p class="status-line" id="state" role="status"></p><div id="box"></div>';
   const box = $('#box', root), state = $('#state', root);
   guard(() => waiting.size > 0 || saving, () => done());
   const tabs = () => { $('#tabs', root).innerHTML = segments('page', [['1', 'Chapter 1'], ['2', 'Chapter 2'], ['3', 'Chapter 3'], ['final', 'Final']], page); };
@@ -118,9 +119,31 @@ export function scores(root, { guard }) {
     toast(`${got.cells.length} scores pasted.` + (got.bad ? ` ${got.bad} were not numbers from 0 to 100, so they were skipped.` : '') + (got.outside ? ` ${got.outside} did not fit.` : ''));
   });
 
+  // All classes in one file, one sheet each: every score and the days present, sick, permit and absent.
+  async function excel(b) {
+    if (!(await done())) { tell('Wait for the internet, your scores are not saved yet.', true); return; }
+    try {
+      const sheets = await busy(b, 'Making the file', async () => {
+        const out = [];
+        for (const className of CLASSES) {
+          const [final, classData, semester, ...chapters] = await bundle([{ action: 'getFinalScores', className }, { action: 'getClassData', className }, { action: 'getSemester' },
+            ...[4, 5, 6].map((chapter) => ({ action: 'getChapterScores', className, chapter }))]);
+          out.push({ name: classLabel(className), rows: reportRows({ final, chapters, classData, exam: semester.examLabel || 'Exam' }) });
+        }
+        return out;
+      });
+      const url = URL.createObjectURL(new Blob([workbook(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: `EngQuest scores ${todayJakarta()}.xlsx` });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast('The Excel file is in your Downloads.');
+    } catch (e) { tell(say(e), true); }
+  }
+
   // Changing page or class waits for the last save, so a score never lands in the wrong place.
   async function move(fn) { if (!(await done())) { tell('Wait for the internet, your scores are not saved yet.', true); return false; } fn(); load(); return true; }
   root.addEventListener('click', (e) => { const b = e.target.closest('[data-act=page]'); if (b) move(() => { page = b.dataset.id; }); });
+  $('[data-excel]', root).addEventListener('click', (e) => excel(e.currentTarget));
   onClass(root, load, async () => { const ok = await done(); if (!ok) toast('Your last scores are not saved yet. Check your internet first.'); return ok; });
   load();
 }

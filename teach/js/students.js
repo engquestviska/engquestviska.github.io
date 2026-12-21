@@ -1,14 +1,14 @@
 // Students: the whole class in one list, one student in a sheet, and their logins with printed slips.
 import { level, niceDate, placeFiles } from '../../student/js/logic.js';
 import { $, busy, closeSheet, empty, esc, icon, openSheet, row, toast, value } from '../../student/js/ui.js';
-import { bundle, call, classLabel, classPicker, currentClass, fill, gradeOf, head, onClass, say, sure } from './common.js';
+import { bundle, call, classLabel, classOptions, classPicker, currentClass, fill, gradeOf, head, onClass, say, sure } from './common.js';
 import { SORTS, classRows } from './logic.js';
 
 let sort = 'no';
 
 export function students(root) {
   let rows = [], d = {};
-  root.innerHTML = head('Students', '', '<button type="button" class="btn quiet" data-logins>Student logins</button>' + classPicker()) +
+  root.innerHTML = head('Students', '', '<button type="button" class="btn quiet" data-list>Add a student</button><button type="button" class="btn quiet" data-logins>Student logins</button>' + classPicker()) +
     `<label class="sorter">Sort by<select id="sort">${[['no', 'Number'], ['score', 'Best score'], ['xp', 'Most points'], ['help', 'Needs help first']].map(([v, l]) => `<option value="${v}"${v === sort ? ' selected' : ''}>${l}</option>`).join('')}</select></label><div id="box"></div>`;
   const box = $('#box', root);
 
@@ -47,7 +47,26 @@ export function students(root) {
       ${strikes.length ? '<button type="button" class="link danger" data-unstrike>Remove the newest strike</button>' : ''}
       <p class="error" role="alert"></p>
       <h3>Words: ${words.length}</h3>
-      <div class="card">${words.length ? words.slice().reverse().map((w) => `<div class="row"><span class="row-text"><b>${esc(w.english)}</b><small>${esc(w.indonesian)}</small></span><button type="button" class="link danger" data-word="${esc(w.english)}">Delete</button></div>`).join('') : empty('No words yet', 'This student has not added any words.')}</div>`);
+      <div class="card">${words.length ? words.slice().reverse().map((w) => `<div class="row"><span class="row-text"><b>${esc(w.english)}</b><small>${esc(w.indonesian)}</small></span><button type="button" class="link danger" data-word="${esc(w.english)}">Delete</button></div>`).join('') : empty('No words yet', 'This student has not added any words.')}</div>
+      <h3>Class list</h3>
+      <form class="inline" data-rename><label>Name<input id="newName" maxlength="80" value="${esc(s.name)}" required></label><button class="btn quiet">Save name</button></form>
+      <form class="inline" data-move><label>Move to another class<select id="toClass"><option value="">Pick a class</option>${classOptions('')}</select></label><button class="btn quiet">Move</button></form>
+      <p class="note">Scores, words and password move too. The username changes to the new class.</p>
+      <button type="button" class="link danger" data-leave>This student left the school</button>
+      <p class="error" role="alert" data-list-error></p>`);
+    const listError = $('[data-list-error]', body);
+    $('[data-rename]', body).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      listError.textContent = '';
+      try { const r = await busy($('[data-rename] .btn', body), 'Saving', () => call('renameStudent', { className, studentNo: s.no, name: $('#newName').value })); await load(); $('#sheetTitle').textContent = r.name; toast('Name saved.'); } catch (err) { listError.textContent = say(err); }
+    });
+    $('[data-move]', body).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const toClass = $('#toClass').value, b = $('[data-move] .btn', body);
+      if (!toClass || toClass === className) { listError.textContent = 'Pick another class first.'; return; }
+      if (!sure(b, 'Tap again to move')) return;
+      try { placed(s.name, await busy(b, 'Moving', () => call('moveStudent', { className, studentNo: s.no, toClass }))); load(); } catch (err) { listError.textContent = say(err); }
+    });
     const error = $('.error', body);
     const again = async (text) => { toast(text); await load(); if ($('#sheet').open) one(no); };
 
@@ -60,11 +79,11 @@ export function students(root) {
       catch (err) { e.target.checked = !on; error.textContent = say(err); }
       e.target.disabled = false;
     });
-    $('form', body).addEventListener('submit', async (e) => {
+    $('#why').form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const reason = $('#why').value.trim();
       if (!reason) { error.textContent = 'Write the reason first.'; return; }
-      try { await busy($('form .btn', body), 'Saving', () => call('addStrike', { className, studentNo: s.no, reason })); await again('Strike given.'); } catch (err) { error.textContent = say(err); }
+      try { await busy($('.btn', $('#why').form), 'Saving', () => call('addStrike', { className, studentNo: s.no, reason })); await again('Strike given.'); } catch (err) { error.textContent = say(err); }
     });
     body.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
@@ -72,8 +91,38 @@ export function students(root) {
       try {
         if ('unstrike' in b.dataset && sure(b, 'Tap again to remove')) { await call('removeStrike', { className, studentNo: s.no }); await again('Strike removed.'); }
         else if (b.dataset.word && sure(b, 'Tap again')) { await call('removeVocabulary', { className, studentNo: s.no, english: b.dataset.word }); await again('Word deleted. The 2 points are taken back.'); }
+        else if ('leave' in b.dataset && sure(b, 'Tap again if the student left')) { await call('removeStudent', { className, studentNo: s.no }); closeSheet(); toast(s.name + ' is off the list. Nothing is deleted.'); load(); }
       } catch (err) { error.textContent = say(err); }
     });
+  }
+
+  // ---------- class list ----------
+  function placed(name, r) {
+    openSheet(name, `<div class="card pad"><p><b>${classLabel(r.className)}, number ${r.studentNo}</b></p>${r.username ? `<p>The username is now <b>${esc(r.username)}</b>. The password is the same. Tell the student.</p>` : `<p>This student has no login yet. Open ${classLabel(r.className)}, then Student logins, to make one.</p>`}</div>`);
+  }
+
+  async function classList() {
+    const className = currentClass();
+    const body = openSheet('Add a student to ' + classLabel(className), `<form class="inline"><label>Full name<input id="addName" maxlength="80" required></label><button class="btn">Add</button></form>
+      <p class="note">The student gets the next number in the class. The other numbers stay the same. After that, make a login in Student logins.</p><p class="error" role="alert"></p><div id="left"></div>`);
+    const error = $('.error', body), left = $('#left', body);
+    const show = async () => {
+      try {
+        const r = await call('getLeftStudents', { className });
+        left.innerHTML = r.students.length ? `<h3>Left this class</h3><div class="card">${r.students.map((x) => `<div class="row"><span class="row-text"><b>${esc(x.name)}</b></span><button type="button" class="link" data-back="${x.no}">Bring back</button></div>`).join('')}</div>` : '';
+      } catch (err) { error.textContent = say(err); }
+    };
+    $('form', body).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.textContent = '';
+      try { const r = await busy($('form .btn', body), 'Adding', () => call('addStudent', { className, name: $('#addName').value })); $('#addName').value = ''; toast(`${r.name} is number ${r.studentNo}. Make a login in Student logins.`); load(); } catch (err) { error.textContent = say(err); }
+    });
+    left.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-back]');
+      if (!b || !sure(b, 'Tap again')) return;
+      try { placed(b.closest('.row').querySelector('b').textContent, await call('returnStudent', { className, studentNo: b.dataset.back })); load(); } catch (err) { error.textContent = say(err); }
+    });
+    show();
   }
 
   // ---------- logins ----------
@@ -115,7 +164,7 @@ export function students(root) {
     d_.addEventListener('cancel', hold);
   }
 
-  root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.no) one(b.dataset.no); else if ('logins' in b.dataset) logins(); });
+  root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.no) one(b.dataset.no); else if ('logins' in b.dataset) logins(); else if ('list' in b.dataset) classList(); });
   $('#sort', root).addEventListener('change', (e) => { sort = e.target.value; if (rows.length) draw(); });
   onClass(root, () => { closeSheet(); load(); });
   load();

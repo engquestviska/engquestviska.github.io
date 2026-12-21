@@ -83,6 +83,20 @@ export function classRows({ students, classData, tasks, strikes, xp, final, open
     return { no: s.no, name: s.name, attendance: att.get(no) ?? null, missing: missing.has(no) ? missing.get(no) : openTasks, strikes: strikeOf.get(no) || 0, xp: xpOf.get(no) || 0, score: scoreOf.get(no) ?? '', exam: examOf.get(no) || false };
   });
 }
+// One class as rows for the Excel file: every score, then the days counted by status.
+export function reportRows({ final, chapters, classData, exam }) {
+  const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? '' : Number(v));
+  const by = (res) => new Map(((res && res.students) || []).map((s) => [String(s.no), s]));
+  const marks = chapters.map(by), days = by(classData), meetings = (classData && classData.meetings) || [];
+  const head = ['No', 'Name', ...[1, 2, 3].flatMap((n) => [...COLUMNS.map((c) => `Ch ${n} ${c}`), `Chapter ${n}`]), exam, 'Final score', ...STATUSES, 'Attendance %'];
+  return [head, ...final.students.map((s) => {
+    const no = String(s.no), a = (days.get(no) || {}).attendance || {};
+    const got = meetings.map((m) => a['m' + m.number]).filter(Boolean).map((v) => (v === 'Permission' ? 'Permit' : v));
+    const count = STATUSES.map((t) => got.filter((v) => v === t).length);
+    return [Number(s.no), s.name, ...marks.flatMap((m, i) => [...COLUMNS.map((c) => num(((m.get(no) || {}).scores || {})[c])), num(s.calc['Chapter ' + (i + 1)])]),
+      num(s.scores.ASAT), num(s.calc['Final Score']), ...count, got.length ? Math.round((count[0] / got.length) * 100) : ''];
+  })];
+}
 export const SORTS = {
   no: (a, b) => a.no - b.no,
   score: (a, b) => (b.score === '' ? -1 : b.score) - (a.score === '' ? -1 : a.score) || a.no - b.no,
