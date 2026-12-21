@@ -50,9 +50,9 @@ class SessionTest {
         assertNull(session.user.value)
 
         server.enqueue(MockResponse().setBody("""{"ok":true}"""))
-        assertTrue(session.login("teacher", "170403"))
-        assertEquals(Creds("teacher", "170403"), session.creds())
-        assertEquals(Creds("teacher", "170403"), session.user.value)
+        assertTrue(session.login("teacher", "test-password"))
+        assertEquals(Creds("teacher", "test-password"), session.creds())
+        assertEquals(Creds("teacher", "test-password"), session.user.value)
 
         // checkLogin is called with the typed username and password, both times.
         repeat(2) {
@@ -62,14 +62,14 @@ class SessionTest {
         }
 
         // A new Session on the same prefs (app restart) is still logged in.
-        assertEquals(Creds("teacher", "170403"), Session(prefs, api).creds())
+        assertEquals(Creds("teacher", "test-password"), Session(prefs, api).creds())
     }
 
     @Test
     fun `markExpired keeps username, drops password`() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"ok":true}"""))
         val session = Session(prefs, api)
-        session.login("teacher", "170403")
+        session.login("teacher", "test-password")
 
         session.markExpired()
 
@@ -92,7 +92,7 @@ class SessionTest {
     fun `logout forgets everything`() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"ok":true}"""))
         val session = Session(prefs, api)
-        session.login("teacher", "170403")
+        session.login("teacher", "test-password")
 
         session.logout()
 
@@ -123,8 +123,8 @@ class SessionTest {
         val result = Session.openPrefs(create = { throw java.io.IOException("still broken") }, reset = {})
         server.enqueue(MockResponse().setBody("""{"ok":true}"""))
         val session = Session(result, api)
-        assertTrue(session.login("teacher", "170403"))
-        assertEquals(Creds("teacher", "170403"), Session(result, api).creds())
+        assertTrue(session.login("teacher", "test-password"))
+        assertEquals(Creds("teacher", "test-password"), Session(result, api).creds())
         session.logout()
         assertNull(session.savedUsername())
     }
