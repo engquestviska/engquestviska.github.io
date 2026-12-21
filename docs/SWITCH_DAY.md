@@ -1,7 +1,7 @@
 # Switch day: from the old EngQuest to the new one (Semester 2)
 
 The owner says "go"; Claude does the steps in this order. About an hour, while students are not using EngQuest.
-Do it on Sunday evening, 3 January 2027 (first Semester 2 lesson: Monday 4 January), not earlier: Semester 1 students lose Chronicle and My ASAS, and the new website and app cannot be opened without a login slip. Every step that changes the live site is marked **LIVE**.
+**Done on 2026-12-21** (steps 1 to 5 and 7), at the owner's request, because nobody used EngQuest in the holiday. The Semester 1 copy is a database file, `D:\EngQuest-Semester1\engquest-sem1.db`, not a Turso database. Still open: step 6, login slips, before the first lesson on 4 January 2027.
 
 Ready since 2026-12-21: apps and version files are already on `revamp`, the rehearsal passed on that day's data, and an empty `student_accounts` table already exists in the live database (nothing uses it yet).
 
