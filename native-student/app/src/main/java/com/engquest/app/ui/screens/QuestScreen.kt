@@ -119,7 +119,10 @@ fun QuestScreen(today: Quest, onFinish: suspend (Quest) -> Boolean, onClose: () 
     val eq = LocalEq.current
     // The game stays the one that was started, also when Home loads new data behind it.
     val quest = remember { today }
-    var won by rememberSaveable { mutableStateOf(quest.done) }
+    // The day that was won, not just "won": Android may bring this page back on another day, with a new quest.
+    var wonDay by rememberSaveable { mutableStateOf(if (quest.done) quest.day else null) }
+    val won = wonDay == quest.day
+    fun win() { wonDay = quest.day }
     var lost by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var askLeave by remember { mutableStateOf(false) }
@@ -153,9 +156,9 @@ fun QuestScreen(today: Quest, onFinish: suspend (Quest) -> Boolean, onClose: () 
                 }
                 else -> key(attempt) {
                     when (quest.game) {
-                        QuestGame.PAIRS -> PairsGame(quest) { won = true }
-                        QuestGame.SENTENCES -> SentencesGame(quest) { won = true }
-                        QuestGame.BATTLE, QuestGame.BOSS -> BattleGame(quest, { won = true }) { lost = true }
+                        QuestGame.PAIRS -> PairsGame(quest, ::win)
+                        QuestGame.SENTENCES -> SentencesGame(quest, ::win)
+                        QuestGame.BATTLE, QuestGame.BOSS -> BattleGame(quest, ::win) { lost = true }
                     }
                 }
             }

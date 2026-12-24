@@ -76,6 +76,7 @@ import com.engquest.app.ui.shell.Tab
 import com.engquest.app.ui.theme.Corner
 import com.engquest.app.ui.theme.EqTheme
 import com.engquest.app.ui.theme.LocalEq
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /**
@@ -219,7 +220,7 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
                         )
                     }
                 }
-                "quest" -> d?.quest?.let { q -> QuestScreen(q, { won -> student.finishQuest(won).also { scope.launch { student.refresh() } } }, { sheet = null }) }
+                "quest" -> d?.quest?.let { q -> QuestScreen(q, { won -> scope.async { runCatching { student.finishQuest(won) }.also { launch { student.refresh() } } }.await().getOrThrow() }, { sheet = null }) }
                 "photo" -> Sheet("Your photo", { sheet = "task:" + arg.substringAfter(':') }) { SentPhoto(graph, student, arg.substringBefore(':').toLong(), small = false, Modifier.fillMaxWidth().clip(Corner.card)) }
                 "marks" -> if (d != null) Sheet("Chapter $arg", { closeSheet() }) { MarksSheet(d, arg.toInt()) }
                 "how" -> Sheet("How your score is counted", { closeSheet() }) { HowSheet(d?.examName ?: "exam") }

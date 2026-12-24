@@ -6,6 +6,7 @@ import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,7 +18,11 @@ import androidx.lifecycle.LifecycleRegistry
 import com.engquest.app.FakeServer
 import com.engquest.app.domain.Grade
 import com.engquest.app.domain.Profile
+import com.engquest.app.domain.Quest
+import com.engquest.app.domain.QuestGame
 import com.engquest.app.testGraph
+import com.engquest.app.ui.screens.QuestScreen
+import com.engquest.app.ui.theme.EqTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -112,6 +117,23 @@ class QuestScreenTest {
         compose.onNodeWithText("Stop").performClick()
         compose.onNodeWithTag("quest-card").assertExists()
         assertEquals(0, fake.calls("finishDailyQuest").size)
+    }
+
+    @Test fun aWinIsNotCarriedToTheNextDaysQuest() {
+        val monday = Quest("2027-01-04", QuestGame.PAIRS, 10, done = false, pairs = listOf("brave" to "berani"))
+        var today = monday
+        val sent = mutableListOf<String>()
+        val restore = StateRestorationTester(compose)
+        restore.setContent {
+            CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner) { EqTheme(Grade.G10) { QuestScreen(today, { sent += it.day; true }, {}) } }
+        }
+        tap("brave"); tap("berani"); see("+10 points")
+        // Android closes the app on the win page; it opens again the next day.
+        today = monday.copy(day = "2027-01-07", pairs = listOf("lake" to "danau"))
+        restore.emulateSavedInstanceStateRestore()
+        see("danau")
+        compose.waitForIdle()
+        assertEquals(listOf("2027-01-04"), sent)
     }
 
     @Test fun aServerWithoutQuestsShowsNoCard() {
