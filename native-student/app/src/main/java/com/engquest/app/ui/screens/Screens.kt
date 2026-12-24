@@ -104,7 +104,7 @@ fun Problem(text: String?, onRetry: () -> Unit) {
 // ---------------------------------------------------------------- Home
 
 @Composable
-fun HomeScreen(s: Student, queued: Set<String>, onRetry: () -> Unit, go: Go, banners: @Composable ColumnScope.() -> Unit = {}) = Page("Hi, ${firstName(s.profile.name)}", who(s.profile)) {
+fun HomeScreen(s: Student, queued: Set<String>, onRetry: () -> Unit, go: Go, questOpen: Boolean = true, onNextDay: (() -> Unit)? = null, banners: @Composable ColumnScope.() -> Unit = {}) = Page("Hi, ${firstName(s.profile.name)}", who(s.profile)) {
     val d = s.data
     Problem(s.problem, onRetry)
     banners()
@@ -114,6 +114,7 @@ fun HomeScreen(s: Student, queued: Set<String>, onRetry: () -> Unit, go: Go, ban
     val (sent, total) = taskCounts(chapters)
     val waiting = chapters.flatMap { it.tasks }.count { it.state == TaskState.WAIT }
     val eq = LocalEq.current
+    d.quest?.takeIf { questOpen }?.let { QuestCard(it, { go("quest") }, onNextDay) }
     Card {
         val back = next?.state == TaskState.BACK
         Text(if (next == null) "Nothing to do now" else if (back) "Your teacher sent this back" else "Do this next", style = MaterialTheme.typography.titleMedium, color = eq.accent)
@@ -420,7 +421,7 @@ fun PointsSheet(d: StudentData) {
     val x = d.xp
     Text("${x?.total ?: 0} points", style = MaterialTheme.typography.headlineMedium, color = LocalEq.current.ink)
     val parts = if (x == null) emptyList() else XP_PARTS.map { (name, each, of) -> name to of(x) * each }.filter { it.second > 0 } +
-        x.customAwards.groupBy { it.reason }.map { (why, list) -> why to list.sumOf { it.points } }
+        x.customAwards.groupBy { it.reason }.map { (why, list) -> why to list.sumOf { it.points * it.count } }
     Group(if (parts.isEmpty()) listOf({ Empty("No points yet", "Answer in class, send tasks and add words to get points.") }) else parts.map { (name, n) -> { Line(name) { Value("$n") } } })
 }
 

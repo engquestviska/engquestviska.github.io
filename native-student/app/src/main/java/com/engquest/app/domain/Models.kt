@@ -8,7 +8,8 @@ data class Classmate(val no: Int, val name: String, val nickname: String)
 /** getAllActiveness: the XP rows plus the server's rank (null from an old server that sends the whole class). */
 data class ActivenessList(val rows: List<Activeness>, val rank: RankInfo?)
 
-data class CustomAward(val reason: String, val points: Int)
+/** The same award (reason and points) given [count] times. */
+data class CustomAward(val reason: String, val points: Int, val count: Int = 1)
 
 /** One student's XP counters (from getAllActiveness). [total] is the server's, never recomputed. */
 data class Activeness(

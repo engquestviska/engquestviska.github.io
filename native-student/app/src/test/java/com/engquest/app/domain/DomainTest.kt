@@ -75,6 +75,11 @@ class DomainTest {
         assertNull(Parse.announcement(fixture("getAnnouncement")))
     }
 
+    @Test fun anAwardGivenFiveTimesCountsFiveTimes() {
+        val j = Json.parseToJsonElement("""{"students":[{"no":1,"CustomAwards":[{"reason":"Daily Quest","points":10,"count":5},{"reason":"Speech","points":100}]}]}""").jsonObject
+        assertEquals(listOf(50, 100), Parse.activeness(j).single().customAwards.map { it.points * it.count })
+    }
+
     @Test fun oddValuesNeverCrash() {
         val j = Json.parseToJsonElement("""{"students":[{"no":"3","scores":{"Task 1":""},"average":"","finalScore":null}]}""").jsonObject
         val row = Parse.chapterScores(j).rows.single()

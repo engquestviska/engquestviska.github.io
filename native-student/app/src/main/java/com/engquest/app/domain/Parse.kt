@@ -29,7 +29,7 @@ object Parse {
             vocabularyBox = s.i("VocabularyBox"), answering = s.i("Answering"), presenting = s.i("Presenting"),
             doingTask = s.i("DoingTask"), helpingHand = s.i("HelpingHand"), quiz = s.i("Quiz"),
             custom = s.i("Custom"),
-            customAwards = s.arr("CustomAwards").map { CustomAward(it.s("reason"), it.i("points")) },
+            customAwards = s.arr("CustomAwards").map { CustomAward(it.s("reason"), it.i("points"), it.i("count").coerceAtLeast(1)) },
             total = s.i("Total"), indicator = s.s("Indicator"),
         )
     }
@@ -103,6 +103,25 @@ object Parse {
     fun announcement(j: JsonObject): Announcement? =
         if (j.s("title").isBlank() && j.s("body").isBlank()) null
         else Announcement(j.s("title"), j.s("body"), j.s("type").ifBlank { "info" }, j.s("audience").ifBlank { "both" })
+
+    /** Null when the server has no quest, or one this app cannot play. */
+    fun quest(reply: JsonObject): Quest? {
+        val j = reply.obj("quest")
+        val game = QuestGame.entries.firstOrNull { it.id == j.s("game") } ?: return null
+        fun lists(k: String) = (j[k] as? JsonArray).orEmpty().filterIsInstance<JsonArray>().map { a -> a.map { it.str() } }
+        val q = Quest(
+            day = j.s("day"), game = game, points = j.i("points"), done = (j["done"] as? JsonPrimitive)?.booleanOrNull ?: false, lives = j.i("lives"),
+            pairs = lists("pairs").filter { it.size == 2 }.map { it[0] to it[1] },
+            sentences = j.arr("sentences").map { s -> QuestSentence(s.s("id"), s.strings("en").map { it.split(' ') }) }.filter { it.orders.isNotEmpty() },
+            questions = j.arr("questions").map { QuestQuestion(it.s("q"), it.strings("options")) }.filter { it.options.size > 1 },
+        )
+        val playable = when (game) {
+            QuestGame.PAIRS -> q.pairs.isNotEmpty()
+            QuestGame.SENTENCES -> q.sentences.isNotEmpty()
+            QuestGame.BATTLE, QuestGame.BOSS -> q.questions.isNotEmpty() && q.lives > 0
+        }
+        return q.takeIf { playable && it.day.isNotEmpty() }
+    }
 
     fun events(j: JsonObject) = j.arr("events").map {
         Event(it["id"].num()?.toLong() ?: 0, it.s("kind"), it.s("title"), it.s("detail"), it.s("link"), it.s("at"))

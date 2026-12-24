@@ -73,11 +73,26 @@ private class Pretend(user: JsonObject) {
     private var words = replies.getValue("getVocabulary").jsonObject.getValue("words").jsonArray.map { it.jsonObject }
     private val photos = mutableMapOf<String, String>()
     private var nextId = 1000
+    private val quests = user.getValue("quests").jsonArray.map { it.jsonObject }
+    private var questNo = 0
+    private var questDone = false
+    private var questPoints = 0
 
     fun login(p: JsonObject): JsonObject {
         if (p.text("password") != password) return obj("error" to s("Wrong username or password"), "triesLeft" to JsonPrimitive(4))
         if (p.text("action") == "studentChangePassword") { password = p.text("newPassword"); mustChange = false; return obj("success" to JsonPrimitive(true), "token" to s("test.$username")) }
         return obj("success" to JsonPrimitive(true), "token" to s("test.$username"), "mustChange" to JsonPrimitive(mustChange), "student" to student)
+    }
+
+    private fun withQuestPoints(all: JsonObject): JsonObject {
+        if (questPoints == 0) return all
+        val no = student.jsonObject.text("studentNo")
+        return JsonObject(all + ("students" to JsonArray(all.getValue("students").jsonArray.map { it.jsonObject }.map { row ->
+            if (row.text("no") != no) row else JsonObject(row + mapOf(
+                "Total" to JsonPrimitive(row.text("Total").toInt() + questPoints),
+                "CustomAwards" to JsonArray((row["CustomAwards"] as? JsonArray).orEmpty() + obj("reason" to s("Daily Quest"), "points" to JsonPrimitive(questPoints), "count" to JsonPrimitive(1))),
+            ))
+        })))
     }
 
     fun reply(p: JsonObject): JsonObject = when (val action = p.text("action")) {
@@ -93,6 +108,14 @@ private class Pretend(user: JsonObject) {
             }
             OK
         }
+        // A week of quests, one after the other: Home's test button goes to the next day.
+        "getDailyQuest" -> obj("success" to JsonPrimitive(true), "quest" to JsonObject(quests[questNo] + ("done" to JsonPrimitive(questDone))))
+        "finishDailyQuest" -> {
+            if (!questDone) { questDone = true; questPoints += quests[questNo].text("points").toInt() }
+            obj("success" to JsonPrimitive(true), "over" to JsonPrimitive(false))
+        }
+        "testNextDay" -> { questNo = (questNo + 1) % quests.size; questDone = false; OK }
+        "getAllActiveness" -> withQuestPoints(replies.getValue(action).jsonObject)
         "deleteMySubmission" -> { items = items.filter { it.text("id") != p.text("id") }; OK }
         "getVocabulary" -> JsonObject(replies.getValue(action).jsonObject + obj("words" to JsonArray(words), "total" to JsonPrimitive(words.size), "weeklyRemaining" to JsonPrimitive((30 - words.size).coerceAtLeast(0))))
         "addVocabulary" -> {

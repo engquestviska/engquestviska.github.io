@@ -64,6 +64,7 @@ import com.engquest.app.ui.screens.NewsSheet
 import com.engquest.app.ui.screens.NotificationsSheet
 import com.engquest.app.ui.screens.PasswordSheet
 import com.engquest.app.ui.screens.PointsSheet
+import com.engquest.app.ui.screens.QuestScreen
 import com.engquest.app.ui.screens.ScoresScreen
 import com.engquest.app.ui.screens.SentPhoto
 import com.engquest.app.ui.screens.TaskSheet
@@ -190,7 +191,7 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
             Box(Modifier.weight(1f).testTag("screen-${tab.id}")) {
                 holder.SaveableStateProvider(tab.id) {
                     when (tab) {
-                        Tab.HOME -> HomeScreen(student, queued, ::reload, ::go) {
+                        Tab.HOME -> HomeScreen(student, queued, ::reload, ::go, questOpen = !closed, onNextDay = if (TestCopy.on) ({ scope.launch { student.write("testNextDay", emptyMap()); student.refresh() } }) else null) {
                             graph.updates?.let { checker -> UpdateBanner(checker) { url, failed -> UpdateInstaller(context).start(url, failed) } }
                             if (closed) ChronicleBanner(chronicle, onOpen = { chroniclePage = true }, modifier = Modifier.padding(bottom = 14.dp))
                         }
@@ -218,6 +219,7 @@ fun Shell(graph: AppGraph, profile: Profile, link: String? = null, onLinkUsed: (
                         )
                     }
                 }
+                "quest" -> d?.quest?.let { q -> QuestScreen(q, { won -> student.finishQuest(won).also { scope.launch { student.refresh() } } }, { sheet = null }) }
                 "photo" -> Sheet("Your photo", { sheet = "task:" + arg.substringAfter(':') }) { SentPhoto(graph, student, arg.substringBefore(':').toLong(), small = false, Modifier.fillMaxWidth().clip(Corner.card)) }
                 "marks" -> if (d != null) Sheet("Chapter $arg", { closeSheet() }) { MarksSheet(d, arg.toInt()) }
                 "how" -> Sheet("How your score is counted", { closeSheet() }) { HowSheet(d?.examName ?: "exam") }

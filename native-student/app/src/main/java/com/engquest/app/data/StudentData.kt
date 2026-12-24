@@ -11,12 +11,14 @@ import com.engquest.app.domain.Material
 import com.engquest.app.domain.MySubmissions
 import com.engquest.app.domain.Parse
 import com.engquest.app.domain.Profile
+import com.engquest.app.domain.Quest
 import com.engquest.app.domain.Rank
 import com.engquest.app.domain.Vocabulary
 import com.engquest.app.domain.buildChapters
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /** The final score so far: [chapters] and [exam] are null when nothing was entered. */
@@ -38,6 +40,7 @@ data class StudentData(
     val strikes: Int,
     val events: List<Event>,
     val announcement: Announcement?,
+    val quest: Quest? = null,
 ) {
     fun chapters(queued: Set<String>) = buildChapters(unitNames, submissions, ticks, assignments, marks, queued)
     val attendancePercent: Int? get() = if (attendance.isEmpty()) null else Math.round(attendance.count { it.second == "Present" } * 100f / attendance.size)
@@ -60,7 +63,9 @@ private fun coreCalls(p: Profile): List<Call> {
         ("getUnitNames" to grade) +
         (1..3).map { "getMaterials" to grade + ("chapter" to "assign$it") } +
         // The score book numbers the three chapters 4, 5 and 6.
-        (4..6).map { "getChapterScores" to me(p) + ("chapter" to "$it") }
+        (4..6).map { "getChapterScores" to me(p) + ("chapter" to "$it") } +
+        // Last, because a copy saved by an older app ends before it.
+        ("getDailyQuest" to me(p))
 }
 
 private fun JsonObject.text(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
@@ -92,6 +97,7 @@ internal fun shapeCore(r: List<JsonObject>, p: Profile): StudentData {
         strikes = Parse.strikeCount(r[4]),
         events = Parse.events(r[8]),
         announcement = news,
+        quest = r.getOrNull(16)?.let(Parse::quest),
     )
 }
 
@@ -119,13 +125,16 @@ class Student(private val repo: Repo, val profile: Profile) {
     var learnProblem by mutableStateOf<String?>(null)
         private set
     private val one = Mutex()
+    /** The quest day finished on this phone: an answer asked for just before that would still say "not done". */
+    private var questDone: String? = null
     private val id = "${profile.classId}-${profile.studentNo}"
 
     suspend fun refresh() {
         if (!one.tryLock()) return
         try {
-            if (data == null) repo.savedBundle("core:$id")?.let { saved -> data = runCatching { shapeCore(saved, profile) }.getOrNull() }
-            data = shapeCore(repo.bundle("core:$id", coreCalls(profile)), profile)
+            // The saved quest may be an old one, so it waits for the server.
+            if (data == null) repo.savedBundle("core:$id")?.let { saved -> data = runCatching { shapeCore(saved, profile).copy(quest = null) }.getOrNull() }
+            data = markQuest(shapeCore(repo.bundle("core:$id", coreCalls(profile)), profile))
             problem = null
         } catch (e: ApiError) {
             if (e !is ApiError.Unauthorized) problem = (if (e is ApiError.Offline) "No internet connection." else "Could not load your data.") + if (data != null) " This is your last saved data." else ""
@@ -140,6 +149,17 @@ class Student(private val repo: Repo, val profile: Profile) {
         } catch (e: ApiError) {
             learnProblem = e.userMessage
         }
+    }
+
+    private fun markQuest(d: StudentData) = d.quest?.takeIf { it.day == questDone }?.let { d.copy(quest = it.copy(done = true)) } ?: d
+
+    /** Sends a won quest; the server gives the points once a day. False when the quest's day is over. */
+    suspend fun finishQuest(q: Quest): Boolean {
+        val r = write("finishDailyQuest", mapOf("day" to q.day))
+        if ((r["over"] as? JsonPrimitive)?.booleanOrNull == true) return false
+        questDone = q.day
+        data = data?.let(::markQuest)
+        return true
     }
 
     suspend fun write(action: String, params: Map<String, String>) = repo.write(action, me(profile) + params)
